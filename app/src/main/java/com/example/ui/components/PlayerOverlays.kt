@@ -476,7 +476,7 @@ fun FloatingGlassBottomBar(
                             isWhiteGlass && !isBarVisuallyDark -> Brush.linearGradient(
                                 listOf(
                                     Color.White.copy(alpha = 0.96f),
-                                    Color(0xFFF1F5F9).copy(alpha = 0.94f)
+                                    Color(0xFFF1F5F9).copy(alpha = 0.88f)
                                 )
                             )
                             isBarVisuallyDark -> Brush.linearGradient(
@@ -842,9 +842,11 @@ fun MiniPlayerBar(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
+                            // A strong theme-aware scrim keeps artist text readable over every
+                            // mini-player background, including custom solid and gradient surfaces.
                             .background(
                                 (if (tokens.isDark) Color(0xFF10141D) else Color(0xFFF8FAFC))
-                                    .copy(alpha = 0.88f)
+                                    .copy(alpha = 0.94f)
                             )
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.Center
