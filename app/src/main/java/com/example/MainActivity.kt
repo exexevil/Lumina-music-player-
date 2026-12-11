@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.provider.Settings
 import android.widget.Toast
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -17,7 +18,10 @@ import androidx.activity.viewModels
 import androidx.core.app.ActivityCompat
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -49,15 +53,20 @@ import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSiz
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -104,6 +113,7 @@ import com.example.ui.screens.VisualizerScreen
 import com.example.ui.theme.LuminaTheme
 import com.example.viewmodel.MusicPlayerViewModel
 import java.io.File
+import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
@@ -301,6 +311,139 @@ fun LuminaRootApp(
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentRouteName = backStackEntry?.destination?.route ?: ""
 
+    // A stable graphics-layer state keeps pointer updates off the full player composition path.
+    val scope = rememberCoroutineScope()
+    val screenHeightPx = with(LocalDensity.current) {
+        LocalConfiguration.current.screenHeightDp.dp.toPx()
+    }
+    val playerOffset = remember { Animatable(0f) }
+    var playerDragOffset by remember { mutableFloatStateOf(0f) }
+    var playerGestureActive by remember { mutableStateOf(false) }
+    var miniPullStarted by remember { mutableStateOf(false) }
+    var fullPullStarted by remember { mutableStateOf(false) }
+    val playerTranslationY = remember {
+        derivedStateOf { if (playerGestureActive) playerDragOffset else playerOffset.value }
+    }
+    val gestureSlopPx = with(LocalDensity.current) { 12.dp.toPx() }
+
+    val openPlayer: () -> Unit = {
+        if (!currentRouteName.contains("NowPlayingRoute")) {
+            scope.launch {
+                playerOffset.snapTo(screenHeightPx)
+                navController.navigate(NowPlayingRoute)
+                playerOffset.animateTo(
+                    targetValue = 0f,
+                    animationSpec = spring(
+                        dampingRatio = Spring.DampingRatioNoBouncy,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                )
+            }
+        }
+    }
+
+    val closePlayer: () -> Unit = {
+        scope.launch {
+            playerGestureActive = false
+            playerOffset.animateTo(
+                targetValue = screenHeightPx,
+                animationSpec = spring(
+                    dampingRatio = Spring.DampingRatioNoBouncy,
+                    stiffness = Spring.StiffnessMediumLow
+                )
+            )
+            navController.popBackStack()
+            playerOffset.snapTo(0f)
+            miniPullStarted = false
+            fullPullStarted = false
+        }
+    }
+
+    val onMiniPlayerPullUpDrag: (Float, Float, Boolean, Boolean) -> Unit = { dragY, velocityY, finished, cancelled ->
+        if (!miniPullStarted && dragY < -gestureSlopPx) {
+            miniPullStarted = true
+            playerGestureActive = true
+            playerDragOffset = (screenHeightPx + dragY).coerceIn(0f, screenHeightPx)
+            navController.navigate(NowPlayingRoute)
+        }
+        if (miniPullStarted && !finished) {
+            playerDragOffset = (screenHeightPx + dragY).coerceIn(0f, screenHeightPx)
+        }
+        if (miniPullStarted && finished) {
+            val shouldOpen = !cancelled &&
+                (-dragY >= screenHeightPx * 0.22f || velocityY <= -900f)
+            scope.launch {
+                playerOffset.snapTo(playerDragOffset)
+                playerGestureActive = false
+                if (shouldOpen) {
+                    playerOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        initialVelocity = velocityY
+                    )
+                } else {
+                    playerOffset.animateTo(
+                        targetValue = screenHeightPx,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                    navController.popBackStack()
+                    playerOffset.snapTo(0f)
+                }
+                miniPullStarted = false
+            }
+        }
+    }
+
+    val onFullPlayerPullDownDrag: (Float, Float, Boolean, Boolean) -> Unit = { dragY, velocityY, finished, cancelled ->
+        if (!fullPullStarted && dragY > gestureSlopPx) {
+            fullPullStarted = true
+            playerGestureActive = true
+            playerDragOffset = dragY.coerceIn(0f, screenHeightPx)
+        }
+        if (fullPullStarted && !finished) {
+            playerDragOffset = dragY.coerceIn(0f, screenHeightPx)
+        }
+        if (fullPullStarted && finished) {
+            val shouldClose = !cancelled &&
+                (dragY >= screenHeightPx * 0.22f || velocityY >= 900f)
+            scope.launch {
+                playerOffset.snapTo(playerDragOffset)
+                playerGestureActive = false
+                if (shouldClose) {
+                    playerOffset.animateTo(
+                        targetValue = screenHeightPx,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        ),
+                        initialVelocity = velocityY
+                    )
+                    navController.popBackStack()
+                    playerOffset.snapTo(0f)
+                } else {
+                    playerOffset.animateTo(
+                        targetValue = 0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMediumLow
+                        )
+                    )
+                }
+                fullPullStarted = false
+            }
+        }
+    }
+
+    BackHandler(enabled = currentRouteName.contains("NowPlayingRoute")) {
+        closePlayer()
+    }
+
     val showChrome = !currentRouteName.contains("NowPlayingRoute") &&
         !currentRouteName.contains("VisualizerRoute") &&
         !currentRouteName.contains("ThemeStudioRoute")
@@ -386,10 +529,7 @@ fun LuminaRootApp(
                             else {
                                 val dest = targetState.destination.route ?: ""
                                 when {
-                                    dest.contains("NowPlayingRoute") ->
-                                        slideInVertically(
-                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
-                                        ) { it }
+                                    dest.contains("NowPlayingRoute") -> EnterTransition.None
                                     dest.contains("VisualizerRoute") ->
                                         slideInVertically(
                                             animationSpec = tween(220, easing = FastOutSlowInEasing)
@@ -425,10 +565,7 @@ fun LuminaRootApp(
                             else {
                                 val src = initialState.destination.route ?: ""
                                 when {
-                                    src.contains("NowPlayingRoute") ->
-                                        slideOutVertically(
-                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
-                                        ) { it }
+                                    src.contains("NowPlayingRoute") -> ExitTransition.None
                                     src.contains("VisualizerRoute") ->
                                         slideOutVertically(
                                             animationSpec = tween(220, easing = FastOutSlowInEasing)
@@ -580,7 +717,7 @@ fun LuminaRootApp(
                                 visualizerSettings = visualizerSettings,
                                 hasVisualizerPermission = permissions.hasVisualizerAudio,
                                 audioSettings = audioSettings,
-                                onBack = { navController.popBackStack() },
+                                onBack = closePlayer,
                                 onTogglePlayPause = viewModel.playbackController::togglePlayPause,
                                 onNext = viewModel.playbackController::skipNext,
                                 onPrevious = viewModel.playbackController::skipPrevious,
@@ -603,7 +740,9 @@ fun LuminaRootApp(
                                 onJumpToQueueIndex = viewModel.playbackController::jumpToQueueIndex,
                                 onMoveQueueItem = viewModel.playbackController::moveQueueItem,
                                 onRemoveQueueItem = viewModel.playbackController::removeQueueItem,
-                                onVisualizerVisibilityChanged = viewModel::setVisualizerScreenVisible
+                                onVisualizerVisibilityChanged = viewModel::setVisualizerScreenVisible,
+                                playerTranslationY = playerTranslationY,
+                                onPullDownDrag = onFullPlayerPullDownDrag
                             )
                         }
 
@@ -819,7 +958,7 @@ fun LuminaRootApp(
                                     MiniPlayerBar(
                                         snapshot = playerSnapshot,
                                         isFavorite = currentId != null && currentId in favoriteIds,
-                                        onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
+                                        onOpenNowPlaying = openPlayer,
                                         onTogglePlayPause = viewModel.playbackController::togglePlayPause,
                                         onNext = viewModel.playbackController::skipNext,
                                         onPrevious = viewModel.playbackController::skipPrevious,
@@ -827,7 +966,8 @@ fun LuminaRootApp(
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
                                         },
                                         onDismiss = { miniPlayerDismissed = true },
-                                        settings = miniPlayerSettings
+                                        settings = miniPlayerSettings,
+                                        onPullUpDrag = onMiniPlayerPullUpDrag
                                     )
                                     if (barIsBottom) {
                                         Spacer(Modifier.height(2.dp))

@@ -74,12 +74,14 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -94,6 +96,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,9 +153,12 @@ fun NowPlayingScreen(
     onJumpToQueueIndex: (Int) -> Unit,
     onMoveQueueItem: (Int, Int) -> Unit,
     onRemoveQueueItem: (Int) -> Unit,
-    onVisualizerVisibilityChanged: (Boolean) -> Unit
+    onVisualizerVisibilityChanged: (Boolean) -> Unit,
+    playerTranslationY: State<Float>? = null,
+    onPullDownDrag: ((dragY: Float, velocityY: Float, finished: Boolean, cancelled: Boolean) -> Unit)? = null
 ) {
     val tokens = LocalLuminaTheme.current
+    val pullDownDragCallback = rememberUpdatedState(onPullDownDrag)
     val song = snapshot.currentSong
     var stageMode by remember { mutableStateOf(CenterStageMode.ARTWORK) }
     var stageDragX by remember { mutableFloatStateOf(0f) }
@@ -177,16 +183,24 @@ fun NowPlayingScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+            .graphicsLayer { translationY = playerTranslationY?.value ?: 0f }
     ) {
-        // Top Header
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            // Keep the scrollable content clear of the fixed drag handle.
+            Spacer(Modifier.height(22.dp))
+
+            // Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -250,11 +264,8 @@ fun NowPlayingScreen(
                         detectDragGestures(
                             onDragStart = { dragX = 0f; dragY = 0f; stageDragX = 0f; stageDragY = 0f },
                             onDragEnd = {
-                                when {
-                                    abs(dragY) >= threshold && dragY > abs(dragX) * 1.2f -> onBack()
-                                    abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
-                                        if (dragX < 0f) onNext() else onPrevious()
-                                    }
+                                if (abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f) {
+                                    if (dragX < 0f) onNext() else onPrevious()
                                 }
                                 stageDragX = 0f
                                 stageDragY = 0f
@@ -592,6 +603,44 @@ fun NowPlayingScreen(
                     Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "Playback queue", tint = tokens.textPrimary)
                 }
             }
+        }
+        // Fixed top handle remains available even when lyrics/content is scrolled.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(22.dp)
+                .pointerInput(Unit) {
+                    var dragY = 0f
+                    val velocityTracker = VelocityTracker()
+                    detectDragGestures(
+                        onDragStart = {
+                            dragY = 0f
+                            velocityTracker.resetTracking()
+                        },
+                        onDragEnd = {
+                            pullDownDragCallback.value?.invoke(dragY, velocityTracker.calculateVelocity().y, true, false)
+                        },
+                        onDragCancel = {
+                            pullDownDragCallback.value?.invoke(dragY, 0f, true, true)
+                        }
+                    ) { change, amount ->
+                        dragY += amount.y
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        pullDownDragCallback.value?.invoke(dragY, 0f, false, false)
+                        change.consume()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(tokens.textSecondary.copy(alpha = 0.34f))
+            )
         }
     }
 

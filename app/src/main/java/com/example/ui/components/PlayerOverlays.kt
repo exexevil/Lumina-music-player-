@@ -727,10 +727,12 @@ fun MiniPlayerBar(
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit = {},
     settings: MiniPlayerSettings = MiniPlayerSettings(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPullUpDrag: ((dragY: Float, velocityY: Float, finished: Boolean, cancelled: Boolean) -> Unit)? = null
 ) {
     val song = snapshot.currentSong ?: return
     val tokens = LocalLuminaTheme.current
+    val pullUpDragCallback = rememberUpdatedState(onPullUpDrag)
     var gestureOffsetX by remember { mutableFloatStateOf(0f) }
     var gestureOffsetY by remember { mutableFloatStateOf(0f) }
     val progress = if (snapshot.durationMs > 0L) {
@@ -797,26 +799,55 @@ fun MiniPlayerBar(
                         .pointerInput(song.id, settings) {
                             var dragX = 0f
                             var dragY = 0f
+                            var pullUpGestureStarted = false
                             val threshold = 56.dp.toPx()
+                            val velocityTracker = VelocityTracker()
                             detectDragGestures(
-                                onDragStart = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f },
+                                onDragStart = {
+                                    dragX = 0f
+                                    dragY = 0f
+                                    pullUpGestureStarted = false
+                                    gestureOffsetX = 0f
+                                    gestureOffsetY = 0f
+                                    velocityTracker.resetTracking()
+                                },
                                 onDragEnd = {
-                                    when {
-                                        abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
-                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
-                                            else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
-                                        }
-                                        abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
-                                            if (dragX < 0f && settings.swipeLeftEnabled) onNext() else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
+                                    val velocityY = velocityTracker.calculateVelocity().y
+                                    if (pullUpGestureStarted && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
+                                        pullUpDragCallback.value?.invoke(dragY, velocityY, true, false)
+                                    } else {
+                                        when {
+                                            abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
+                                                if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
+                                                else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
+                                            }
+                                            abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
+                                                if (dragX < 0f && settings.swipeLeftEnabled) onNext()
+                                                else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
+                                            }
                                         }
                                     }
                                     gestureOffsetX = 0f
                                     gestureOffsetY = 0f
                                 },
-                                onDragCancel = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f }
+                                onDragCancel = {
+                                    if (pullUpGestureStarted && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
+                                        pullUpDragCallback.value?.invoke(dragY, 0f, true, true)
+                                    }
+                                    dragX = 0f
+                                    dragY = 0f
+                                    gestureOffsetX = 0f
+                                    gestureOffsetY = 0f
+                                }
                             ) { change, amount ->
                                 dragX += amount.x
                                 dragY += amount.y
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                if (settings.swipeUpEnabled && pullUpDragCallback.value != null &&
+                                    (pullUpGestureStarted || (dragY < -12.dp.toPx() && abs(dragY) > abs(dragX) * 1.2f))) {
+                                    pullUpGestureStarted = true
+                                    pullUpDragCallback.value?.invoke(dragY, 0f, false, false)
+                                }
                                 gestureOffsetX = dragX
                                 gestureOffsetY = dragY
                                 change.consume()
