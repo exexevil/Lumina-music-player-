@@ -51,6 +51,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
@@ -120,7 +121,7 @@ fun FrontUiEditorScreen(
     val moveStickerState = rememberUpdatedState(moveSticker)
 
     Column(
-        modifier = Modifier.fillMaxSize().background(tokens.background).padding(horizontal = 18.dp),
+        modifier = Modifier.fillMaxSize().background(tokens.bgMid).padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -156,8 +157,8 @@ fun FrontUiEditorScreen(
         BoxWithConstraints(
             modifier = Modifier.fillMaxWidth().height(220.dp)
                 .clip(RoundedCornerShape(draft.cornerRadiusDp.dp))
-                .background(tokens.surface.copy(alpha = draft.backgroundOpacity))
-                .border(1.dp, tokens.outline.copy(alpha = 0.35f), RoundedCornerShape(draft.cornerRadiusDp.dp))
+                .background(tokens.glassCardColor.copy(alpha = draft.backgroundOpacity))
+                .border(1.dp, tokens.glassBorderColor.copy(alpha = 0.35f), RoundedCornerShape(draft.cornerRadiusDp.dp))
         ) {
             Column(
                 modifier = Modifier.fillMaxSize().padding(draft.contentPaddingDp.dp),
@@ -187,7 +188,7 @@ fun FrontUiEditorScreen(
                 Card(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(draft.cornerRadiusDp.dp),
-                    colors = CardDefaults.cardColors(containerColor = tokens.surfaceVariant.copy(alpha = 0.72f))
+                    colors = CardDefaults.cardColors(containerColor = tokens.glassCardColor.copy(alpha = 0.72f))
                 ) {
                     Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(tokens.accent.copy(alpha = 0.24f)))
@@ -205,6 +206,7 @@ fun FrontUiEditorScreen(
                         text = sticker.emoji,
                         fontSize = (18f * sticker.scale).sp,
                         modifier = Modifier
+                            .graphicsLayer { alpha = sticker.opacity; rotationZ = sticker.rotation }
                             .offset {
                                 IntOffset(
                                     (maxWidth.toPx() * sticker.x - 16.dp.toPx()).roundToInt(),
