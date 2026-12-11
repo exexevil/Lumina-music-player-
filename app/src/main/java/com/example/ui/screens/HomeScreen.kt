@@ -619,10 +619,10 @@ private fun HorizontalSongCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader(title, modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
+        SectionHeader(title, modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(songs.size, key = { idx -> "${title}_${songs[idx].id}" }) { idx ->
@@ -708,10 +708,10 @@ private fun HorizontalAlbumCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader("Albums", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
+        SectionHeader("Albums", modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(albums, key = { it.id }) { album ->
@@ -759,10 +759,10 @@ private fun HorizontalArtistCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader("Artists", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
+        SectionHeader("Artists", modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(artists, key = { it.name }) { artist ->
@@ -806,10 +806,10 @@ private fun HorizontalPlaylistCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader("Your Playlists", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
+        SectionHeader("Your Playlists", modifier = Modifier.padding(horizontal = 20.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(playlists, key = { it.playlist.id }) { pl ->
