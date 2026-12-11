@@ -234,3 +234,29 @@ val BackgroundPaletteOptions: List<Long> = listOf(
     0xFF062E23, // Deep Emerald
     0xFF2F1922  // Warm Rose Plum
 )
+
+
+@Serializable
+data class MiniPlayerSettings(
+    val layout: String = "STANDARD",
+    val background: String = "GLASS",
+    val heightDp: Float = 76f,
+    val cornerRadiusDp: Float = 24f,
+    val horizontalPaddingDp: Float = 12f,
+    val artworkSizeDp: Float = 48f,
+    val artworkRounded: Boolean = true,
+    val showTitle: Boolean = true,
+    val showArtist: Boolean = true,
+    val titleSizeSp: Float = 14f,
+    val artistSizeSp: Float = 12f,
+    val showPlayPause: Boolean = true,
+    val showPrevious: Boolean = false,
+    val showNext: Boolean = true,
+    val showProgress: Boolean = true,
+    val backgroundOpacity: Float = 0.84f,
+    val customBackgroundArgb: Long = 0xFF20242E,
+    val swipeUpEnabled: Boolean = true,
+    val swipeDownEnabled: Boolean = false,
+    val swipeLeftEnabled: Boolean = true,
+    val swipeRightEnabled: Boolean = true
+)
