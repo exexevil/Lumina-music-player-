@@ -117,6 +117,7 @@ import com.example.theme.NavBarBackgroundStyle
 import com.example.theme.NavBarPosition
 import com.example.theme.NavBarStyle
 import com.example.theme.NavigationConfig
+import com.example.theme.MiniPlayerSettings
 import com.example.theme.ThemePreset
 import com.example.ui.theme.LocalLuminaTheme
 import com.example.viewmodel.PlaylistWithSongs
@@ -722,6 +723,7 @@ fun MiniPlayerBar(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onToggleFavorite: () -> Unit,
+    settings: MiniPlayerSettings = MiniPlayerSettings(),
     modifier: Modifier = Modifier
 ) {
     val song = snapshot.currentSong ?: return
@@ -734,27 +736,45 @@ fun MiniPlayerBar(
 
     val playInteraction = remember { MutableInteractionSource() }
     val playScale = rememberLiquidPressScale(playInteraction, pressedScale = 0.90f)
+    val artistTextColor = if (tokens.isDark) Color(0xFFE2E8F0) else Color(0xFF334155)
+    val miniSurfaceColor = when (settings.background) {
+        "TRANSPARENT" -> Color.Transparent
+        "SOLID" -> Color(settings.customBackgroundArgb).copy(alpha = settings.backgroundOpacity)
+        else -> null
+    }
+    val miniSurfaceBrush = when (settings.background) {
+        "GRADIENT" -> Brush.linearGradient(
+            listOf(Color(settings.customBackgroundArgb).copy(alpha = settings.backgroundOpacity), tokens.accent.copy(alpha = settings.backgroundOpacity * 0.72f))
+        )
+        "DYNAMIC_ART" -> Brush.linearGradient(
+            listOf(tokens.accent.copy(alpha = settings.backgroundOpacity), tokens.secondaryAccent.copy(alpha = settings.backgroundOpacity * 0.82f), tokens.glassCardColor)
+        )
+        else -> null
+    }
 
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = if (settings.layout == "FLOATING") 22.dp else 16.dp)
+            .height(settings.heightDp.dp)
             .testTag("mini_player_bar"),
-        cornerRadius = 24.dp,
-        highlightAccent = true,
+        cornerRadius = settings.cornerRadiusDp.dp,
+        highlightAccent = settings.background == "GLASS" || settings.background == "DYNAMIC_ART",
+        surfaceColorOverride = miniSurfaceColor,
+        surfaceBrushOverride = miniSurfaceBrush,
         onClick = onOpenNowPlaying
     ) {
         Column {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                    .padding(horizontal = settings.horizontalPaddingDp.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Row(
                     modifier = Modifier
                         .weight(1f)
-                        .pointerInput(song.id) {
+                        .pointerInput(song.id, settings) {
                             var dragX = 0f
                             var dragY = 0f
                             val threshold = 56.dp.toPx()
@@ -763,10 +783,10 @@ fun MiniPlayerBar(
                                 onDragEnd = {
                                     when {
                                         abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
-                                            if (dragY < 0f) onOpenNowPlaying()
+                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
                                         }
                                         abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
-                                            if (dragX < 0f) onNext() else onPrevious()
+                                            if (dragX < 0f && settings.swipeLeftEnabled) onNext() else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
                                         }
                                     }
                                     gestureOffsetX = 0f
@@ -793,26 +813,52 @@ fun MiniPlayerBar(
                     ArtworkImage(
                         artworkUri = song.artworkUri,
                         contentDescription = song.title,
-                        modifier = Modifier.size(48.dp),
-                        cornerRadius = 14.dp
+                        modifier = Modifier.size(settings.artworkSizeDp.dp),
+                        cornerRadius = if (settings.artworkRounded) 14.dp else 3.dp
                     )
                     Spacer(Modifier.width(12.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = song.title,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = tokens.textPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = song.artist,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = tokens.textSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Column(
+                        modifier = Modifier
+                            .weight(1f)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(
+                                (if (tokens.isDark) Color(0xFF10141D) else Color(0xFFF8FAFC))
+                                    .copy(alpha = if (settings.background == "TRANSPARENT" || settings.background == "DYNAMIC_ART") 0.72f else 0.38f)
+                            )
+                            .padding(horizontal = 5.dp, vertical = 2.dp),
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        if (settings.showTitle) {
+                            Text(
+                                text = song.title,
+                                style = MaterialTheme.typography.titleMedium.copy(fontSize = settings.titleSizeSp.sp),
+                                color = if (tokens.isDark) Color(0xFFF8FAFC) else Color(0xFF0F172A),
+                                maxLines = if (settings.layout == "EXPANDED") 2 else 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (settings.showArtist) {
+                            Text(
+                                text = song.artist,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = settings.artistSizeSp.sp),
+                                color = artistTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        if (settings.layout == "EXPANDED") {
+                            Text(
+                                text = song.album,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = artistTextColor.copy(alpha = 0.86f),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
                     }
+                }
+                if (settings.showPrevious) IconButton(onClick = onPrevious, modifier = Modifier.testTag("mini_player_previous")) {
+                    Icon(Icons.Rounded.SkipNext, contentDescription = "Previous track", tint = tokens.textPrimary, modifier = Modifier.graphicsLayer { scaleX = -1f })
                 }
                 IconButton(
                     onClick = onToggleFavorite,
@@ -824,7 +870,7 @@ fun MiniPlayerBar(
                         tint = if (isFavorite) tokens.secondaryAccent else tokens.textSecondary
                     )
                 }
-                Surface(
+                if (settings.showPlayPause) Surface(
                     shape = CircleShape,
                     color = tokens.accent,
                     border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
@@ -851,7 +897,7 @@ fun MiniPlayerBar(
                         )
                     }
                 }
-                IconButton(
+                if (settings.showNext) IconButton(
                     onClick = onNext,
                     modifier = Modifier.testTag("mini_player_next")
                 ) {
@@ -862,7 +908,7 @@ fun MiniPlayerBar(
                     )
                 }
             }
-            LinearProgressIndicator(
+            if (settings.showProgress) LinearProgressIndicator(
                 progress = { progress },
                 modifier = Modifier
                     .fillMaxWidth()

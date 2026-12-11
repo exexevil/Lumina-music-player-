@@ -165,6 +165,7 @@ fun LuminaRootApp(
     val audioSettings by viewModel.audioSettings.collectAsStateWithLifecycle()
     val librarySettings by viewModel.librarySettings.collectAsStateWithLifecycle()
     val widgetSettings by viewModel.widgetSettings.collectAsStateWithLifecycle()
+    val miniPlayerSettings by viewModel.miniPlayerSettings.collectAsStateWithLifecycle()
     val permissions by viewModel.permissions.collectAsStateWithLifecycle()
     val favoriteIds by viewModel.favoriteIds.collectAsStateWithLifecycle()
     val favorites by viewModel.favoriteSongs.collectAsStateWithLifecycle()
@@ -526,6 +527,7 @@ fun LuminaRootApp(
                                 visualizerSettings = visualizerSettings,
                                 librarySettings = librarySettings,
                                 widgetSettings = widgetSettings,
+                                miniPlayerSettings = miniPlayerSettings,
                                 permissions = permissions,
                                 songCount = library.songs.size,
                                 onOpenThemeStudio = { navController.navigate(ThemeStudioRoute) },
@@ -538,6 +540,8 @@ fun LuminaRootApp(
                                 onUpdateVisualizerSettings = viewModel::updateVisualizerSettings,
                                 onUpdateLibrarySettings = viewModel::updateLibrarySettings,
                                 onUpdateWidgetSettings = viewModel::updateWidgetSettings,
+                                onUpdateMiniPlayerSettings = viewModel::updateMiniPlayerSettings,
+                                onResetMiniPlayerSettings = viewModel::resetMiniPlayerSettings,
                                 onRequestAudioPermission = requestAudioRead,
                                 onRequestAllFilesAccess = openAllFilesSettings,
                                 onRequestNotificationPermission = requestNotifications,
@@ -813,7 +817,8 @@ fun LuminaRootApp(
                                         onPrevious = viewModel.playbackController::skipPrevious,
                                         onToggleFavorite = {
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
-                                        }
+                                        },
+                                        settings = miniPlayerSettings
                                     )
                                     if (barIsBottom) {
                                         Spacer(Modifier.height(2.dp))

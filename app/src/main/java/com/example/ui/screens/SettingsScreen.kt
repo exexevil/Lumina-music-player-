@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.data.storage.StoragePermissionState
 import com.example.model.AudioSettings
 import com.example.model.LibrarySettings
@@ -69,6 +70,7 @@ import com.example.theme.NavBarBackgroundStyle
 import com.example.theme.NavBarPosition
 import com.example.theme.NavBarStyle
 import com.example.theme.NavigationConfig
+import com.example.theme.MiniPlayerSettings
 import com.example.theme.ThemeConfig
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassPillChip
@@ -84,6 +86,7 @@ fun SettingsScreen(
     visualizerSettings: VisualizerSettings,
     librarySettings: LibrarySettings,
     widgetSettings: WidgetSettings,
+    miniPlayerSettings: MiniPlayerSettings,
     permissions: StoragePermissionState,
     songCount: Int,
     onOpenThemeStudio: () -> Unit,
@@ -96,6 +99,8 @@ fun SettingsScreen(
     onUpdateVisualizerSettings: (VisualizerSettings) -> Unit,
     onUpdateLibrarySettings: (LibrarySettings) -> Unit,
     onUpdateWidgetSettings: (WidgetSettings) -> Unit,
+    onUpdateMiniPlayerSettings: (MiniPlayerSettings) -> Unit,
+    onResetMiniPlayerSettings: () -> Unit,
     onRequestAudioPermission: () -> Unit,
     onRequestAllFilesAccess: () -> Unit,
     onRequestNotificationPermission: () -> Unit,
@@ -331,6 +336,113 @@ fun SettingsScreen(
                             }
                         }
                     }
+                }
+            }
+        }
+
+        // Mini Player customization with a live, theme-aware preview.
+        item(key = "settings_mini_player") {
+            SettingsGroupCard(icon = Icons.Rounded.LibraryMusic, title = "Mini Player Customization") {
+                val previewSurface = when (miniPlayerSettings.background) {
+                    "TRANSPARENT" -> Color.Transparent
+                    "SOLID" -> Color(miniPlayerSettings.customBackgroundArgb).copy(alpha = miniPlayerSettings.backgroundOpacity)
+                    else -> if (themeConfig.isDarkMode) Color(0xFF20242E) else Color(0xFFF2F5FA)
+                }
+                Surface(
+                    modifier = Modifier.fillMaxWidth().height(miniPlayerSettings.heightDp.dp),
+                    shape = RoundedCornerShape(miniPlayerSettings.cornerRadiusDp.dp),
+                    color = previewSurface
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxSize().padding(miniPlayerSettings.horizontalPaddingDp.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Surface(
+                            modifier = Modifier.size(miniPlayerSettings.artworkSizeDp.dp),
+                            shape = if (miniPlayerSettings.artworkRounded) RoundedCornerShape(14.dp) else RoundedCornerShape(2.dp),
+                            color = tokens.accent.copy(alpha = 0.22f)
+                        ) { Box(contentAlignment = Alignment.Center) { Icon(Icons.Rounded.LibraryMusic, contentDescription = null, tint = tokens.accent) } }
+                        Column(modifier = Modifier.weight(1f)) {
+                            if (miniPlayerSettings.showTitle) Text("Midnight City", color = if (themeConfig.isDarkMode) Color.White else Color(0xFF0F172A), fontSize = miniPlayerSettings.titleSizeSp.sp, maxLines = 1)
+                            if (miniPlayerSettings.showArtist) Text("M83", color = if (themeConfig.isDarkMode) Color(0xFFE2E8F0) else Color(0xFF334155), fontSize = miniPlayerSettings.artistSizeSp.sp, maxLines = 1)
+                        }
+                        if (miniPlayerSettings.showPlayPause) Text("▶", color = tokens.accent)
+                        if (miniPlayerSettings.showNext) Text("»", color = tokens.textPrimary)
+                    }
+                }
+                Text("Layout", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("COMPACT", "STANDARD", "EXPANDED", "FLOATING")) { value ->
+                        GlassPillChip(value.lowercase().replaceFirstChar { it.uppercase() }, miniPlayerSettings.layout == value) {
+                            onUpdateMiniPlayerSettings(miniPlayerSettings.copy(layout = value))
+                        }
+                    }
+                }
+                Text("Background", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf("GLASS", "TRANSPARENT", "SOLID", "GRADIENT", "DYNAMIC_ART")) { value ->
+                        GlassPillChip(value.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, miniPlayerSettings.background == value) {
+                            onUpdateMiniPlayerSettings(miniPlayerSettings.copy(background = value))
+                        }
+                    }
+                }
+                StudioSlider("Height", "${miniPlayerSettings.heightDp.toInt()} dp", miniPlayerSettings.heightDp, 64f..112f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(heightDp = it))
+                }
+                StudioSlider("Corner Radius", "${miniPlayerSettings.cornerRadiusDp.toInt()} dp", miniPlayerSettings.cornerRadiusDp, 8f..36f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(cornerRadiusDp = it))
+                }
+                StudioSlider("Artwork Size", "${miniPlayerSettings.artworkSizeDp.toInt()} dp", miniPlayerSettings.artworkSizeDp, 28f..64f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(artworkSizeDp = it))
+                }
+                StudioSlider("Internal Padding", "${miniPlayerSettings.horizontalPaddingDp.toInt()} dp", miniPlayerSettings.horizontalPaddingDp, 4f..24f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(horizontalPaddingDp = it))
+                }
+                StudioSlider("Background Opacity", "${(miniPlayerSettings.backgroundOpacity * 100).toInt()}%", miniPlayerSettings.backgroundOpacity, 0.2f..1f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(backgroundOpacity = it))
+                }
+                StudioSlider("Title Size", "${miniPlayerSettings.titleSizeSp.toInt()} sp", miniPlayerSettings.titleSizeSp, 11f..20f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(titleSizeSp = it))
+                }
+                StudioSlider("Artist Size", "${miniPlayerSettings.artistSizeSp.toInt()} sp", miniPlayerSettings.artistSizeSp, 9f..16f) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(artistSizeSp = it))
+                }
+                ToggleRow("Rounded Artwork", "Use rounded album artwork corners", miniPlayerSettings.artworkRounded) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(artworkRounded = it))
+                }
+                ToggleRow("Song Title", "Show or hide the track title", miniPlayerSettings.showTitle) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(showTitle = it))
+                }
+                ToggleRow("Artist Name", "Keep artist text visible with theme-aware contrast", miniPlayerSettings.showArtist) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(showArtist = it))
+                }
+                ToggleRow("Play / Pause", "Show playback toggle", miniPlayerSettings.showPlayPause) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(showPlayPause = it))
+                }
+                ToggleRow("Previous Track", "Show previous-track control", miniPlayerSettings.showPrevious) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(showPrevious = it))
+                }
+                ToggleRow("Next Track", "Show next-track control", miniPlayerSettings.showNext) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(showNext = it))
+                }
+                ToggleRow("Progress Bar", "Show playback progress", miniPlayerSettings.showProgress) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(showProgress = it))
+                }
+                Text("Gesture Controls", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                ToggleRow("Swipe Up", "Open the full-screen player", miniPlayerSettings.swipeUpEnabled) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(swipeUpEnabled = it))
+                }
+                ToggleRow("Swipe Left", "Play next track", miniPlayerSettings.swipeLeftEnabled) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(swipeLeftEnabled = it))
+                }
+                ToggleRow("Swipe Right", "Play previous track", miniPlayerSettings.swipeRightEnabled) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(swipeRightEnabled = it))
+                }
+                OutlinedButton(onClick = onResetMiniPlayerSettings, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text("Reset Mini Player to Default")
                 }
             }
         }
