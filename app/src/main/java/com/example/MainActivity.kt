@@ -21,7 +21,6 @@ import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleIn
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -377,29 +376,34 @@ fun LuminaRootApp(
                     NavHost(
                         navController = navController,
                         startDestination = HomeRoute,
+                        // Keep transition durations close to 45 FPS frame intervals (~22 ms).
+                        // These are animation timings, not a hard device refresh-rate cap.
                         enterTransition = {
                             if (reducedAnim) EnterTransition.None
                             else {
                                 val dest = targetState.destination.route ?: ""
                                 when {
                                     dest.contains("NowPlayingRoute") || dest.contains("VisualizerRoute") ->
-                                        slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(240))
+                                        slideInVertically(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                        ) { it / 5 } + fadeIn(tween(198, easing = FastOutSlowInEasing))
                                     dest.contains("HomeRoute") || dest.contains("LibraryRoute") ||
                                         dest.contains("FilesRoute") || dest.contains("SettingsRoute") ->
-                                        fadeIn(tween(210, easing = FastOutSlowInEasing)) +
-                                            scaleIn(initialScale = 0.975f, animationSpec = tween(210, easing = FastOutSlowInEasing))
+                                        fadeIn(tween(176, easing = FastOutSlowInEasing))
                                     else ->
-                                        slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { it / 6 } + fadeIn(tween(200))
+                                        slideInHorizontally(
+                                            animationSpec = tween(198, easing = FastOutSlowInEasing)
+                                        ) { it / 8 } + fadeIn(tween(176, easing = FastOutSlowInEasing))
                                 }
                             }
                         },
                         exitTransition = {
                             if (reducedAnim) ExitTransition.None
-                            else fadeOut(tween(170))
+                            else fadeOut(tween(132, easing = FastOutSlowInEasing))
                         },
                         popEnterTransition = {
                             if (reducedAnim) EnterTransition.None
-                            else fadeIn(tween(200)) + scaleIn(initialScale = 0.985f, animationSpec = tween(200))
+                            else fadeIn(tween(176, easing = FastOutSlowInEasing))
                         },
                         popExitTransition = {
                             if (reducedAnim) ExitTransition.None
@@ -407,9 +411,13 @@ fun LuminaRootApp(
                                 val src = initialState.destination.route ?: ""
                                 when {
                                     src.contains("NowPlayingRoute") || src.contains("VisualizerRoute") ->
-                                        slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(200))
+                                        slideOutVertically(
+                                            animationSpec = tween(220, easing = FastOutSlowInEasing)
+                                        ) { it / 5 } + fadeOut(tween(176, easing = FastOutSlowInEasing))
                                     else ->
-                                        slideOutHorizontally(tween(210, easing = FastOutSlowInEasing)) { it / 6 } + fadeOut(tween(180))
+                                        slideOutHorizontally(
+                                            animationSpec = tween(198, easing = FastOutSlowInEasing)
+                                        ) { it / 8 } + fadeOut(tween(176, easing = FastOutSlowInEasing))
                                 }
                             }
                         },
