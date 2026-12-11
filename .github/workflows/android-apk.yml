@@ -57,24 +57,34 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
         with:
-          packages: |
-            platform-tools
-            platforms;android-36.1
-            build-tools;36.0.0
+          packages: ''
 
-      - name: Verify Android SDK environment
+      - name: Install and verify Android SDK packages
         shell: bash
         run: |
           set -euo pipefail
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           echo "ANDROID_HOME=${ANDROID_HOME:-}"
           echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
           echo "PATH=${PATH}"
-          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
           test -n "${SDK_DIR}"
+          command -v sdkmanager
+
+          if [ ! -d "${SDK_DIR}/platform-tools" ] || [ ! -d "${SDK_DIR}/platforms/android-36.1" ] || [ ! -d "${SDK_DIR}/build-tools/36.0.0" ]; then
+            set +o pipefail
+            yes | sdkmanager --sdk_root="${SDK_DIR}" --licenses > /dev/null || true
+            set -o pipefail
+            sdkmanager --sdk_root="${SDK_DIR}" \
+              "platform-tools" \
+              "platforms;android-36.1" \
+              "build-tools;36.0.0"
+          else
+            echo "Required Android SDK packages are already installed."
+          fi
+
+          test -d "${SDK_DIR}/platform-tools"
           test -d "${SDK_DIR}/platforms/android-36.1"
           test -d "${SDK_DIR}/build-tools/36.0.0"
-          test -d "${SDK_DIR}/platform-tools"
-          command -v sdkmanager
 
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
@@ -105,10 +115,10 @@ jobs:
           ./gradlew --version --no-daemon
 
       - name: Run unit tests
-        run: ./gradlew :app:testDebugUnitTest --no-daemon
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --stacktrace
 
       - name: Build Debug APK
-        run: ./gradlew assembleDebug --no-daemon
+        run: ./gradlew assembleDebug --no-daemon --stacktrace
 
       - name: Locate and validate generated APK
         id: validate_apk
