@@ -799,19 +799,21 @@ fun MiniPlayerBar(
                         .pointerInput(song.id, settings) {
                             var dragX = 0f
                             var dragY = 0f
+                            var pullUpGestureStarted = false
                             val threshold = 56.dp.toPx()
                             val velocityTracker = VelocityTracker()
                             detectDragGestures(
                                 onDragStart = {
                                     dragX = 0f
                                     dragY = 0f
+                                    pullUpGestureStarted = false
                                     gestureOffsetX = 0f
                                     gestureOffsetY = 0f
                                     velocityTracker.resetTracking()
                                 },
                                 onDragEnd = {
                                     val velocityY = velocityTracker.calculateVelocity().y
-                                    if (dragY < 0f && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
+                                    if (pullUpGestureStarted && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
                                         pullUpDragCallback.value?.invoke(dragY, velocityY, true, false)
                                     } else {
                                         when {
@@ -829,7 +831,7 @@ fun MiniPlayerBar(
                                     gestureOffsetY = 0f
                                 },
                                 onDragCancel = {
-                                    if (dragY < 0f && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
+                                    if (pullUpGestureStarted && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
                                         pullUpDragCallback.value?.invoke(dragY, 0f, true, true)
                                     }
                                     dragX = 0f
@@ -841,7 +843,8 @@ fun MiniPlayerBar(
                                 dragX += amount.x
                                 dragY += amount.y
                                 velocityTracker.addPosition(change.uptimeMillis, change.position)
-                                if (dragY < 0f && settings.swipeUpEnabled && pullUpDragCallback.value != null) {
+                                if (settings.swipeUpEnabled && pullUpDragCallback.value != null && (dragY < 0f || pullUpGestureStarted)) {
+                                    pullUpGestureStarted = true
                                     pullUpDragCallback.value?.invoke(dragY, 0f, false, false)
                                 }
                                 gestureOffsetX = dragX
