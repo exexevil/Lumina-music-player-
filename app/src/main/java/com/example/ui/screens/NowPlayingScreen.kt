@@ -215,7 +215,7 @@ fun NowPlayingScreen(
                     ) { change, amount ->
                         dragY += amount.y
                         velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        if (dragY > 0f) pullDownDragCallback.value?.invoke(dragY, 0f, false, false)
+                        pullDownDragCallback.value?.invoke(dragY, 0f, false, false)
                         change.consume()
                     }
                 },
