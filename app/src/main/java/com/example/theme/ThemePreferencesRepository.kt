@@ -99,6 +99,10 @@ class ThemePreferencesRepository(private val context: Context) {
         val WIDGET_SHOW_PROGRESS = booleanPreferencesKey("widget_show_progress")
         val WIDGET_MATCH_THEME = booleanPreferencesKey("widget_match_theme")
         val WIDGET_ROUNDED = booleanPreferencesKey("widget_rounded")
+        val WIDGET_SHOW_ARTIST = booleanPreferencesKey("widget_show_artist")
+        val WIDGET_SHOW_PLAYBACK_MODES = booleanPreferencesKey("widget_show_playback_modes")
+        val WIDGET_BG_OPACITY = floatPreferencesKey("widget_bg_opacity")
+        val WIDGET_CORNER_RADIUS = floatPreferencesKey("widget_corner_radius")
         val MINI_PLAYER_SETTINGS = stringPreferencesKey("mini_player_settings")
 
         val LAST_SONG_ID = longPreferencesKey("last_song_id")
@@ -224,7 +228,11 @@ class ThemePreferencesRepository(private val context: Context) {
             showArtwork = prefs[Keys.WIDGET_SHOW_ART] ?: true,
             showProgress = prefs[Keys.WIDGET_SHOW_PROGRESS] ?: true,
             matchAppTheme = prefs[Keys.WIDGET_MATCH_THEME] ?: true,
-            roundedCorners = prefs[Keys.WIDGET_ROUNDED] ?: true
+            roundedCorners = prefs[Keys.WIDGET_ROUNDED] ?: true,
+            showArtist = prefs[Keys.WIDGET_SHOW_ARTIST] ?: true,
+            showPlaybackModes = prefs[Keys.WIDGET_SHOW_PLAYBACK_MODES] ?: true,
+            backgroundOpacity = (prefs[Keys.WIDGET_BG_OPACITY] ?: 0.84f).coerceIn(0f, 1f),
+            cornerRadiusDp = (prefs[Keys.WIDGET_CORNER_RADIUS] ?: 24f).coerceIn(0f, 36f)
         )
     }
 
@@ -324,6 +332,10 @@ class ThemePreferencesRepository(private val context: Context) {
             prefs[Keys.WIDGET_SHOW_PROGRESS] = settings.showProgress
             prefs[Keys.WIDGET_MATCH_THEME] = settings.matchAppTheme
             prefs[Keys.WIDGET_ROUNDED] = settings.roundedCorners
+            prefs[Keys.WIDGET_SHOW_ARTIST] = settings.showArtist
+            prefs[Keys.WIDGET_SHOW_PLAYBACK_MODES] = settings.showPlaybackModes
+            prefs[Keys.WIDGET_BG_OPACITY] = settings.backgroundOpacity.coerceIn(0f, 1f)
+            prefs[Keys.WIDGET_CORNER_RADIUS] = settings.cornerRadiusDp.coerceIn(0f, 36f)
         }
     }
 

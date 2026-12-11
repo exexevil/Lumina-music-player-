@@ -599,6 +599,28 @@ fun SettingsScreen(
                     "Style widgets with active Theme Studio colors",
                     widgetSettings.matchAppTheme
                 ) { onUpdateWidgetSettings(widgetSettings.copy(matchAppTheme = it)) }
+                ToggleRow(
+                    "Show Artist Name",
+                    "Display the current track artist in supported widget layouts",
+                    widgetSettings.showArtist
+                ) { onUpdateWidgetSettings(widgetSettings.copy(showArtist = it)) }
+                ToggleRow(
+                    "Shuffle & Repeat Controls",
+                    "Show playback mode buttons on medium and large widgets",
+                    widgetSettings.showPlaybackModes
+                ) { onUpdateWidgetSettings(widgetSettings.copy(showPlaybackModes = it)) }
+                Text("Background Opacity • ${(widgetSettings.backgroundOpacity * 100).toInt()}%", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                Slider(
+                    value = widgetSettings.backgroundOpacity,
+                    onValueChange = { onUpdateWidgetSettings(widgetSettings.copy(backgroundOpacity = it)) },
+                    valueRange = 0f..1f
+                )
+                Text("Corner Radius • ${widgetSettings.cornerRadiusDp.toInt()} dp", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                Slider(
+                    value = widgetSettings.cornerRadiusDp,
+                    onValueChange = { onUpdateWidgetSettings(widgetSettings.copy(cornerRadiusDp = it)) },
+                    valueRange = 0f..36f
+                )
                 Text(
                     "4 widgets ready in your launcher widget picker: Small Player, Medium Glass, Large Artwork, and Anime Neon.",
                     style = MaterialTheme.typography.bodySmall,

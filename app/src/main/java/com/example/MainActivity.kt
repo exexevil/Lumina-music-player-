@@ -25,7 +25,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
-import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -387,7 +386,11 @@ fun LuminaRootApp(
                             else {
                                 val dest = targetState.destination.route ?: ""
                                 when {
-                                    dest.contains("NowPlayingRoute") || dest.contains("VisualizerRoute") ->
+                                    dest.contains("NowPlayingRoute") ->
+                                        slideInVertically(
+                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                        ) { it }
+                                    dest.contains("VisualizerRoute") ->
                                         slideInVertically(
                                             animationSpec = tween(220, easing = FastOutSlowInEasing)
                                         ) { it / 5 } + fadeIn(tween(198, easing = FastOutSlowInEasing))
@@ -403,11 +406,19 @@ fun LuminaRootApp(
                         },
                         exitTransition = {
                             if (reducedAnim) ExitTransition.None
-                            else fadeOut(tween(132, easing = FastOutSlowInEasing))
+                            else {
+                                val dest = targetState.destination.route ?: ""
+                                if (dest.contains("NowPlayingRoute")) ExitTransition.None
+                                else fadeOut(tween(132, easing = FastOutSlowInEasing))
+                            }
                         },
                         popEnterTransition = {
                             if (reducedAnim) EnterTransition.None
-                            else fadeIn(tween(176, easing = FastOutSlowInEasing))
+                            else {
+                                val source = initialState.destination.route ?: ""
+                                if (source.contains("NowPlayingRoute")) EnterTransition.None
+                                else fadeIn(tween(176, easing = FastOutSlowInEasing))
+                            }
                         },
                         popExitTransition = {
                             if (reducedAnim) ExitTransition.None
@@ -416,13 +427,8 @@ fun LuminaRootApp(
                                 when {
                                     src.contains("NowPlayingRoute") ->
                                         slideOutVertically(
-                                            animationSpec = tween(240, easing = FastOutSlowInEasing)
-                                        ) { it / 3 } +
-                                            scaleOut(
-                                                targetScale = 0.88f,
-                                                animationSpec = tween(240, easing = FastOutSlowInEasing)
-                                            ) +
-                                            fadeOut(tween(210, easing = FastOutSlowInEasing))
+                                            animationSpec = tween(300, easing = FastOutSlowInEasing)
+                                        ) { it }
                                     src.contains("VisualizerRoute") ->
                                         slideOutVertically(
                                             animationSpec = tween(220, easing = FastOutSlowInEasing)

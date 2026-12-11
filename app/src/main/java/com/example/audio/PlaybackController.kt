@@ -42,6 +42,7 @@ class PlaybackController(
 
     private var queueSongs: List<Song> = emptyList()
     private var lastReportedTrackId: Long = -1L
+    private var lastWidgetProgressUpdateMs: Long = 0L
 
     private val _snapshot = MutableStateFlow(PlayerSnapshot())
     val snapshot: StateFlow<PlayerSnapshot> = _snapshot.asStateFlow()
@@ -311,11 +312,17 @@ class PlaybackController(
                 val mc = controller ?: break
                 val dur = mc.duration.takeIf { it != C.TIME_UNSET && it > 0L }
                     ?: _snapshot.value.currentSong?.durationMs ?: 0L
-                _snapshot.value = _snapshot.value.copy(
+                val updated = _snapshot.value.copy(
                     positionMs = mc.currentPosition.coerceAtLeast(0L),
                     durationMs = dur,
                     isPlaying = mc.isPlaying
                 )
+                _snapshot.value = updated
+                val now = System.currentTimeMillis()
+                if (now - lastWidgetProgressUpdateMs >= 15_000L) {
+                    lastWidgetProgressUpdateMs = now
+                    onStateChangedForWidgets(updated)
+                }
                 delay(250L)
             }
         }

@@ -16,6 +16,7 @@ import androidx.glance.ImageProvider
 import androidx.glance.action.ActionParameters
 import androidx.glance.action.actionParametersOf
 import androidx.glance.action.actionStartActivity
+import androidx.glance.appwidget.state.getAppWidgetState
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
@@ -63,6 +64,21 @@ class WidgetPlaybackActionCallback : ActionCallback {
             "play_pause" -> controller.togglePlayPause()
             "next" -> controller.skipNext()
             "prev" -> controller.skipPrevious()
+            "shuffle" -> controller.toggleShuffle()
+            "repeat" -> controller.cycleRepeatMode()
+            "refresh" -> {
+                val snap = controller.snapshot.value
+                val oldState = getAppWidgetState(context, PreferencesGlanceStateDefinition, glanceId)
+                val theme = app.themeRepository.themeConfigFlow.first()
+                val widgetSettings = app.themeRepository.widgetSettingsFlow.first()
+                WidgetStateStore.pushPlaybackSnapshot(
+                    context = app,
+                    snapshot = snap,
+                    theme = theme,
+                    widgetSettings = widgetSettings,
+                    isFavorite = oldState[WidgetStateStore.KEY_IS_FAV] ?: false
+                )
+            }
             "fav" -> {
                 val snap = controller.snapshot.value
                 val song = snap.currentSong ?: return
@@ -94,7 +110,13 @@ private data class WidgetUiModel(
     val textColor: Color,
     val showArt: Boolean,
     val showProgress: Boolean,
-    val rounded: Boolean
+    val rounded: Boolean,
+    val showArtist: Boolean,
+    val showPlaybackModes: Boolean,
+    val backgroundOpacity: Float,
+    val cornerRadiusDp: Float,
+    val shuffleEnabled: Boolean,
+    val repeatMode: Int
 )
 
 @Composable
@@ -113,7 +135,13 @@ private fun readWidgetUiModel(): WidgetUiModel {
         textColor = Color(prefs[WidgetStateStore.KEY_TEXT_ARGB] ?: 0xFFF7F2FF),
         showArt = prefs[WidgetStateStore.KEY_SHOW_ART] ?: true,
         showProgress = prefs[WidgetStateStore.KEY_SHOW_PROGRESS] ?: true,
-        rounded = prefs[WidgetStateStore.KEY_ROUNDED] ?: true
+        rounded = prefs[WidgetStateStore.KEY_ROUNDED] ?: true,
+        showArtist = prefs[WidgetStateStore.KEY_SHOW_ARTIST] ?: true,
+        showPlaybackModes = prefs[WidgetStateStore.KEY_SHOW_PLAYBACK_MODES] ?: true,
+        backgroundOpacity = (prefs[WidgetStateStore.KEY_BG_OPACITY] ?: 0.84f).coerceIn(0f, 1f),
+        cornerRadiusDp = (prefs[WidgetStateStore.KEY_CORNER_RADIUS] ?: 24f).coerceIn(0f, 36f),
+        shuffleEnabled = prefs[WidgetStateStore.KEY_SHUFFLE] ?: false,
+        repeatMode = prefs[WidgetStateStore.KEY_REPEAT_MODE] ?: 0
     )
 }
 
@@ -137,12 +165,12 @@ class SmallPlayerWidget : GlanceAppWidget() {
 
 @Composable
 private fun SmallWidgetContent(model: WidgetUiModel, art: Bitmap?) {
-    val corner = if (model.rounded) 22.dp else 6.dp
+    val corner = if (model.rounded) model.cornerRadiusDp.dp else 4.dp
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(corner)
-            .background(model.bgColor.copy(alpha = 0.92f))
+            .background(model.bgColor.copy(alpha = model.backgroundOpacity))
             .clickable(actionStartActivity<MainActivity>())
             .padding(10.dp)
     ) {
@@ -165,7 +193,7 @@ private fun SmallWidgetContent(model: WidgetUiModel, art: Bitmap?) {
                     style = TextStyle(color = ColorProvider(model.textColor), fontSize = 14.sp, fontWeight = FontWeight.Bold),
                     maxLines = 1
                 )
-                Text(
+                if (model.showArtist) Text(
                     text = model.artist,
                     style = TextStyle(color = ColorProvider(model.textColor.copy(alpha = 0.7f)), fontSize = 11.sp),
                     maxLines = 1
@@ -198,12 +226,12 @@ class MediumGlassWidget : GlanceAppWidget() {
 
 @Composable
 private fun MediumWidgetContent(model: WidgetUiModel, art: Bitmap?) {
-    val corner = if (model.rounded) 24.dp else 8.dp
+    val corner = if (model.rounded) model.cornerRadiusDp.dp else 4.dp
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(corner)
-            .background(model.bgColor.copy(alpha = 0.88f))
+            .background(model.bgColor.copy(alpha = model.backgroundOpacity))
             .clickable(actionStartActivity<MainActivity>())
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -227,7 +255,7 @@ private fun MediumWidgetContent(model: WidgetUiModel, art: Bitmap?) {
                     style = TextStyle(color = ColorProvider(model.textColor), fontSize = 16.sp, fontWeight = FontWeight.Bold),
                     maxLines = 1
                 )
-                Text(
+                if (model.showArtist) Text(
                     text = model.artist,
                     style = TextStyle(color = ColorProvider(model.textColor.copy(alpha = 0.78f)), fontSize = 12.sp),
                     maxLines = 1
@@ -266,6 +294,12 @@ private fun MediumWidgetContent(model: WidgetUiModel, art: Bitmap?) {
             WidgetPlayButton(model.isPlaying, model.accentColor)
             Spacer(GlanceModifier.width(18.dp))
             WidgetControlIcon(R.drawable.ic_widget_next, "Next", model.textColor, "next")
+            if (model.showPlaybackModes) {
+                Spacer(GlanceModifier.width(8.dp))
+                WidgetControlIcon(R.drawable.ic_notif_shuffle, "Shuffle", if (model.shuffleEnabled) model.accentColor else model.textColor, "shuffle")
+                WidgetControlIcon(if (model.repeatMode == 2) R.drawable.ic_notif_repeat_one else R.drawable.ic_notif_repeat, "Repeat", if (model.repeatMode > 0) model.accentColor else model.textColor, "repeat")
+            }
+            WidgetRefreshButton(model.textColor)
         }
     }
 }
@@ -290,12 +324,12 @@ class LargeArtworkWidget : GlanceAppWidget() {
 
 @Composable
 private fun LargeWidgetContent(model: WidgetUiModel, art: Bitmap?) {
-    val corner = if (model.rounded) 28.dp else 10.dp
+    val corner = if (model.rounded) model.cornerRadiusDp.dp else 4.dp
     Column(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(corner)
-            .background(model.bgColor.copy(alpha = 0.94f))
+            .background(model.bgColor.copy(alpha = model.backgroundOpacity))
             .clickable(actionStartActivity<MainActivity>())
             .padding(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally
@@ -315,7 +349,7 @@ private fun LargeWidgetContent(model: WidgetUiModel, art: Bitmap?) {
             maxLines = 1
         )
         Text(
-            text = "${model.artist} • ${model.album}",
+            text = if (model.showArtist) "${model.artist} • ${model.album}" else model.album,
             style = TextStyle(color = ColorProvider(model.textColor.copy(alpha = 0.72f)), fontSize = 12.sp),
             maxLines = 1
         )
@@ -346,6 +380,11 @@ private fun LargeWidgetContent(model: WidgetUiModel, art: Bitmap?) {
                 if (model.isFav) model.accentColor else model.textColor.copy(alpha = 0.5f),
                 "fav"
             )
+            if (model.showPlaybackModes) {
+                WidgetControlIcon(R.drawable.ic_notif_shuffle, "Shuffle", if (model.shuffleEnabled) model.accentColor else model.textColor, "shuffle")
+                WidgetControlIcon(if (model.repeatMode == 2) R.drawable.ic_notif_repeat_one else R.drawable.ic_notif_repeat, "Repeat", if (model.repeatMode > 0) model.accentColor else model.textColor, "repeat")
+            }
+            WidgetRefreshButton(model.textColor)
         }
     }
 }
@@ -370,12 +409,12 @@ class AnimeStyleWidget : GlanceAppWidget() {
 
 @Composable
 private fun AnimeWidgetContent(model: WidgetUiModel, art: Bitmap?) {
-    val corner = if (model.rounded) 26.dp else 8.dp
+    val corner = if (model.rounded) model.cornerRadiusDp.dp else 4.dp
     Box(
         modifier = GlanceModifier
             .fillMaxSize()
             .cornerRadius(corner)
-            .background(Color(0xFF1A0D38))
+            .background(model.bgColor.copy(alpha = model.backgroundOpacity))
             .clickable(actionStartActivity<MainActivity>())
             .padding(14.dp)
     ) {
@@ -412,9 +451,9 @@ private fun AnimeWidgetContent(model: WidgetUiModel, art: Bitmap?) {
                     style = TextStyle(color = ColorProvider(Color.White), fontSize = 15.sp, fontWeight = FontWeight.Bold),
                     maxLines = 1
                 )
-                Text(
+                if (model.showArtist) Text(
                     text = model.artist,
-                    style = TextStyle(color = ColorProvider(Color(0xFFD0C4F2)), fontSize = 12.sp),
+                    style = TextStyle(color = ColorProvider(model.textColor.copy(alpha = 0.76f)), fontSize = 12.sp),
                     maxLines = 1
                 )
                 if (model.showProgress) {
@@ -433,10 +472,26 @@ private fun AnimeWidgetContent(model: WidgetUiModel, art: Bitmap?) {
                     WidgetPlayButton(model.isPlaying, model.accentColor)
                     Spacer(GlanceModifier.width(12.dp))
                     WidgetControlIcon(R.drawable.ic_widget_next, "Next", Color.White, "next")
+                    if (model.showPlaybackModes) {
+                        WidgetControlIcon(R.drawable.ic_notif_shuffle, "Shuffle", if (model.shuffleEnabled) model.accentColor else Color.White, "shuffle")
+                        WidgetControlIcon(if (model.repeatMode == 2) R.drawable.ic_notif_repeat_one else R.drawable.ic_notif_repeat, "Repeat", if (model.repeatMode > 0) model.accentColor else Color.White, "repeat")
+                    }
+                    WidgetRefreshButton(Color.White)
                 }
             }
         }
     }
+}
+
+@Composable
+private fun WidgetRefreshButton(tint: Color) {
+    Text(
+        text = "↻",
+        style = TextStyle(color = ColorProvider(tint), fontSize = 20.sp, fontWeight = FontWeight.Bold),
+        modifier = GlanceModifier.clickable(
+            actionRunCallback<WidgetPlaybackActionCallback>(actionParametersOf(KEY_CMD to "refresh"))
+        ).padding(horizontal = 4.dp)
+    )
 }
 
 @Composable
