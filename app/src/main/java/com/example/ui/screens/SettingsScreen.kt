@@ -380,17 +380,25 @@ fun SettingsScreen(
                 Text("Layout", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf("COMPACT", "STANDARD", "EXPANDED", "FLOATING")) { value ->
-                        GlassPillChip(value.lowercase().replaceFirstChar { it.uppercase() }, miniPlayerSettings.layout == value) {
-                            onUpdateMiniPlayerSettings(miniPlayerSettings.copy(layout = value))
-                        }
+                        GlassPillChip(
+                            label = value.lowercase().replaceFirstChar { it.uppercase() },
+                            selected = miniPlayerSettings.layout == value,
+                            onClick = {
+                                onUpdateMiniPlayerSettings(miniPlayerSettings.copy(layout = value))
+                            }
+                        )
                     }
                 }
                 Text("Background", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf("GLASS", "TRANSPARENT", "SOLID", "GRADIENT", "DYNAMIC_ART")) { value ->
-                        GlassPillChip(value.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() }, miniPlayerSettings.background == value) {
-                            onUpdateMiniPlayerSettings(miniPlayerSettings.copy(background = value))
-                        }
+                        GlassPillChip(
+                            label = value.replace('_', ' ').lowercase().replaceFirstChar { it.uppercase() },
+                            selected = miniPlayerSettings.background == value,
+                            onClick = {
+                                onUpdateMiniPlayerSettings(miniPlayerSettings.copy(background = value))
+                            }
+                        )
                     }
                 }
                 Text("Custom Background Color", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
