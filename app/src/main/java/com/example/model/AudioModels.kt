@@ -174,3 +174,34 @@ data class WidgetSettings(
     val backgroundOpacity: Float = 0.84f,
     val cornerRadiusDp: Float = 24f
 )
+
+
+@Serializable
+data class FrontSticker(
+    val id: String,
+    val emoji: String,
+    val category: String = "Cute",
+    val x: Float = 0.82f,
+    val y: Float = 0.18f,
+    val scale: Float = 1f,
+    val rotation: Float = 0f,
+    val opacity: Float = 1f
+)
+
+@Serializable
+data class FrontUiCustomization(
+    val presetName: String = "Original",
+    val showProfileHeader: Boolean = true,
+    val showQuickFilters: Boolean = true,
+    val showDecorations: Boolean = true,
+    val headingEmoji: String = "",
+    val sectionSpacingDp: Float = 20f,
+    val contentPaddingDp: Float = 20f,
+    val cornerRadiusDp: Float = 22f,
+    val backgroundOpacity: Float = 1f,
+    val stickers: List<FrontSticker> = emptyList()
+) {
+    companion object {
+        fun default() = FrontUiCustomization()
+    }
+}
