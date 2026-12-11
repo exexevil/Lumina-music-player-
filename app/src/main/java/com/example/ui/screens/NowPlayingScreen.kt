@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,6 +90,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -107,6 +109,7 @@ import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassIconButton
 import com.example.ui.components.GlassPillChip
 import com.example.ui.components.formatDurationMs
+import com.example.ui.components.rememberLiquidPressScale
 import com.example.ui.theme.LocalLuminaTheme
 import java.util.Locale
 import kotlin.math.abs
@@ -461,15 +464,22 @@ fun NowPlayingScreen(
                 size = 54.dp,
                 modifier = Modifier.testTag("player_previous")
             )
+            val playInteraction = remember { MutableInteractionSource() }
+            val playPressScale = rememberLiquidPressScale(playInteraction, pressedScale = 0.90f)
             Surface(
                 shape = CircleShape,
                 color = tokens.accent,
-                shadowElevation = (12 * tokens.config.glowIntensity).dp,
+                border = BorderStroke(1.5.dp, Color.White.copy(alpha = 0.52f)),
+                shadowElevation = (14 * tokens.config.glowIntensity).dp,
                 modifier = Modifier
                     .size(72.dp)
+                    .graphicsLayer {
+                        scaleX = playPressScale
+                        scaleY = playPressScale
+                    }
                     .testTag("player_play_pause")
                     .clip(CircleShape)
-                    .clickable(onClick = onTogglePlayPause)
+                    .clickable(interactionSource = playInteraction, indication = null, onClick = onTogglePlayPause)
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
@@ -549,8 +559,9 @@ fun NowPlayingScreen(
     if (showQueueSheet) {
         ModalBottomSheet(
             onDismissRequest = { showQueueSheet = false },
-            containerColor = if (tokens.isDark) Color(0xFF18122B) else Color(0xFFF6F4FF),
-            contentColor = tokens.textPrimary
+            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            contentColor = tokens.textPrimary,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Text("Up Next (${snapshot.queue.size})", style = MaterialTheme.typography.titleLarge)
@@ -602,8 +613,9 @@ fun NowPlayingScreen(
     if (showSpeedSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSpeedSheet = false },
-            containerColor = if (tokens.isDark) Color(0xFF18122B) else Color(0xFFF6F4FF),
-            contentColor = tokens.textPrimary
+            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            contentColor = tokens.textPrimary,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Playback Speed (${String.format(Locale.US, "%.2fx", snapshot.playbackSpeed)})", style = MaterialTheme.typography.titleLarge)
@@ -629,8 +641,9 @@ fun NowPlayingScreen(
     if (showSleepSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSleepSheet = false },
-            containerColor = if (tokens.isDark) Color(0xFF18122B) else Color(0xFFF6F4FF),
-            contentColor = tokens.textPrimary
+            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            contentColor = tokens.textPrimary,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Sleep Timer", style = MaterialTheme.typography.titleLarge)
@@ -655,8 +668,9 @@ fun NowPlayingScreen(
         val eqPresets = listOf("Normal", "Bass", "Dance", "Jazz", "Pop", "Rock")
         ModalBottomSheet(
             onDismissRequest = { showEqSheet = false },
-            containerColor = if (tokens.isDark) Color(0xFF18122B) else Color(0xFFF6F4FF),
-            contentColor = tokens.textPrimary
+            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            contentColor = tokens.textPrimary,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
             Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Equalizer & Bass Boost", style = MaterialTheme.typography.titleLarge)

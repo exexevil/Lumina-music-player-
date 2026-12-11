@@ -81,6 +81,7 @@ import com.example.ui.components.ArtworkImage
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassIconButton
 import com.example.ui.components.GlassPillChip
+import com.example.ui.components.LiquidLoadingIndicator
 import com.example.ui.components.SongRowCard
 import com.example.ui.components.StoragePermissionCard
 import com.example.ui.theme.LocalLuminaTheme
@@ -226,6 +227,15 @@ fun HomeScreen(
                         )
                     }
                 }
+            }
+        }
+
+        if (library.isScanning) {
+            item(key = "home_scanning_indicator") {
+                LiquidLoadingIndicator(
+                    label = "Scanning your music library...",
+                    modifier = Modifier.padding(horizontal = 20.dp)
+                )
             }
         }
 
@@ -848,8 +858,9 @@ fun HomeCustomizeSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (tokens.isDark) Color(0xFF18122B) else Color(0xFFF6F4FF),
-        contentColor = tokens.textPrimary
+        containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+        contentColor = tokens.textPrimary,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(
             modifier = Modifier

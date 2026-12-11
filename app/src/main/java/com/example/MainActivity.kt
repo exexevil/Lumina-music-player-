@@ -15,6 +15,17 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.core.app.ActivityCompat
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -294,10 +305,16 @@ fun LuminaRootApp(
         else -> 104.dp
     }
 
+    val reducedAnim = themeConfig.reducedAnimations || themeConfig.animationIntensity < 0.05f
+
     LuminaTheme(themeConfig = themeConfig) {
         AmbientDynamicBackground(artworkUri = playerSnapshot.currentSong?.artworkUri) {
             Row(modifier = Modifier.fillMaxSize()) {
-                if (useNavigationRail && showChrome) {
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = useNavigationRail && showChrome,
+                    enter = if (reducedAnim) EnterTransition.None else slideInHorizontally { -it } + fadeIn(tween(200)),
+                    exit = if (reducedAnim) ExitTransition.None else slideOutHorizontally { -it } + fadeOut(tween(180))
+                ) {
                     LuminaNavigationRail(
                         selectedTab = currentTab,
                         onSelectTab = { tab ->
@@ -321,6 +338,42 @@ fun LuminaRootApp(
                     NavHost(
                         navController = navController,
                         startDestination = HomeRoute,
+                        enterTransition = {
+                            if (reducedAnim) EnterTransition.None
+                            else {
+                                val dest = targetState.destination.route ?: ""
+                                when {
+                                    dest.contains("NowPlayingRoute") || dest.contains("VisualizerRoute") ->
+                                        slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 4 } + fadeIn(tween(240))
+                                    dest.contains("HomeRoute") || dest.contains("LibraryRoute") ||
+                                        dest.contains("FilesRoute") || dest.contains("SettingsRoute") ->
+                                        fadeIn(tween(210, easing = FastOutSlowInEasing)) +
+                                            scaleIn(initialScale = 0.975f, animationSpec = tween(210, easing = FastOutSlowInEasing))
+                                    else ->
+                                        slideInHorizontally(tween(240, easing = FastOutSlowInEasing)) { it / 6 } + fadeIn(tween(200))
+                                }
+                            }
+                        },
+                        exitTransition = {
+                            if (reducedAnim) ExitTransition.None
+                            else fadeOut(tween(170))
+                        },
+                        popEnterTransition = {
+                            if (reducedAnim) EnterTransition.None
+                            else fadeIn(tween(200)) + scaleIn(initialScale = 0.985f, animationSpec = tween(200))
+                        },
+                        popExitTransition = {
+                            if (reducedAnim) ExitTransition.None
+                            else {
+                                val src = initialState.destination.route ?: ""
+                                when {
+                                    src.contains("NowPlayingRoute") || src.contains("VisualizerRoute") ->
+                                        slideOutVertically(tween(240, easing = FastOutSlowInEasing)) { it / 4 } + fadeOut(tween(200))
+                                    else ->
+                                        slideOutHorizontally(tween(210, easing = FastOutSlowInEasing)) { it / 6 } + fadeOut(tween(180))
+                                }
+                            }
+                        },
                         modifier = Modifier.fillMaxSize()
                     ) {
                         composable<HomeRoute> {
@@ -596,27 +649,36 @@ fun LuminaRootApp(
                         }
                     }
 
-                    // Floating Mini-Player & Glass Bottom Navigation
-                    if (showChrome) {
-                        Column(
-                            modifier = Modifier
-                                .align(Alignment.BottomCenter)
-                                .padding(bottom = if (useNavigationRail) 12.dp else 0.dp)
-                        ) {
-                            if (hasMiniPlayer) {
-                                val currentId = playerSnapshot.currentSong?.id
-                                MiniPlayerBar(
-                                    snapshot = playerSnapshot,
-                                    isFavorite = currentId != null && currentId in favoriteIds,
-                                    onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
-                                    onTogglePlayPause = viewModel.playbackController::togglePlayPause,
-                                    onNext = viewModel.playbackController::skipNext,
-                                    onToggleFavorite = {
-                                        playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
+                    // Floating Mini-Player & Liquid Glass Bottom Navigation
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = showChrome,
+                        enter = if (reducedAnim) EnterTransition.None else slideInVertically(tween(240)) { it / 2 } + fadeIn(tween(200)),
+                        exit = if (reducedAnim) ExitTransition.None else slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160)),
+                        modifier = Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = if (useNavigationRail) 12.dp else 0.dp)
+                    ) {
+                        Column {
+                            androidx.compose.animation.AnimatedVisibility(
+                                visible = hasMiniPlayer,
+                                enter = if (reducedAnim) EnterTransition.None else slideInVertically(tween(220)) { it / 2 } + fadeIn(tween(200)),
+                                exit = if (reducedAnim) ExitTransition.None else slideOutVertically(tween(180)) { it / 2 } + fadeOut(tween(150))
+                            ) {
+                                Column {
+                                    val currentId = playerSnapshot.currentSong?.id
+                                    MiniPlayerBar(
+                                        snapshot = playerSnapshot,
+                                        isFavorite = currentId != null && currentId in favoriteIds,
+                                        onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
+                                        onTogglePlayPause = viewModel.playbackController::togglePlayPause,
+                                        onNext = viewModel.playbackController::skipNext,
+                                        onToggleFavorite = {
+                                            playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
+                                        }
+                                    )
+                                    if (!useNavigationRail) {
+                                        Spacer(Modifier.height(2.dp))
                                     }
-                                )
-                                if (!useNavigationRail) {
-                                    Spacer(Modifier.height(4.dp))
                                 }
                             }
                             if (!useNavigationRail) {

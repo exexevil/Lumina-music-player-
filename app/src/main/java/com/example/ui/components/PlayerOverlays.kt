@@ -1,18 +1,30 @@
 package com.example.ui.components
 
+import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,6 +35,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistAdd
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FavoriteBorder
@@ -48,10 +64,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,28 +78,36 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.example.model.PlayerSnapshot
 import com.example.model.Song
 import com.example.ui.theme.LocalLuminaTheme
 import com.example.viewmodel.PlaylistWithSongs
 import java.util.Locale
+import kotlin.math.abs
 
 enum class TopTab(
     val label: String,
-    val icon: ImageVector,
+    val activeIcon: ImageVector,
+    val inactiveIcon: ImageVector,
     val tag: String
 ) {
-    HOME("Home", Icons.Rounded.Home, "nav_home"),
-    LIBRARY("Library", Icons.Rounded.LibraryMusic, "nav_library"),
-    FILES("Files", Icons.Rounded.Folder, "nav_files"),
-    SETTINGS("Settings", Icons.Rounded.Settings, "nav_settings")
+    HOME("Home", Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
+    LIBRARY("Library", Icons.Rounded.LibraryMusic, Icons.Outlined.LibraryMusic, "nav_library"),
+    FILES("Files", Icons.Rounded.Folder, Icons.Outlined.Folder, "nav_files"),
+    SETTINGS("Settings", Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
 }
 
 @Composable
@@ -91,72 +117,242 @@ fun FloatingGlassBottomBar(
     modifier: Modifier = Modifier
 ) {
     val tokens = LocalLuminaTheme.current
+    val reduced = tokens.config.reducedAnimations || tokens.config.animationIntensity < 0.05f
+    val capsuleShape = RoundedCornerShape(34.dp)
+
     Box(
         modifier = modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(horizontal = 18.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
-            shape = RoundedCornerShape(32.dp),
-            color = if (tokens.isDark) Color(0xCC161129) else Color(0xE6FFFFFF),
+            modifier = Modifier
+                .fillMaxWidth()
+                .shadow(
+                    elevation = if (tokens.isDark) 18.dp else 14.dp,
+                    shape = capsuleShape,
+                    ambientColor = tokens.glowColor.copy(alpha = 0.35f),
+                    spotColor = tokens.glowColor.copy(alpha = 0.45f)
+                ),
+            shape = capsuleShape,
+            color = if (tokens.isDark) Color(0xCF141028) else Color(0xEBFFFFFF),
             border = BorderStroke(
-                1.dp,
-                Brush.horizontalGradient(
+                1.15.dp,
+                Brush.linearGradient(
                     listOf(
-                        tokens.accent.copy(alpha = 0.45f),
-                        tokens.glassBorderColor,
-                        tokens.secondaryAccent.copy(alpha = 0.45f)
+                        Color.White.copy(alpha = if (tokens.isDark) 0.42f else 0.95f),
+                        tokens.accent.copy(alpha = 0.55f),
+                        tokens.secondaryAccent.copy(alpha = 0.48f),
+                        Color.White.copy(alpha = if (tokens.isDark) 0.16f else 0.65f)
                     )
                 )
-            ),
-            shadowElevation = 12.dp
+            )
         ) {
-            Row(
+            BoxWithConstraints(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                TopTab.entries.forEach { tab ->
-                    val selected = tab == selectedTab
-                    val bgColor by animateColorAsState(
-                        targetValue = if (selected) tokens.accent else Color.Transparent,
-                        label = "nav_pill_bg"
-                    )
-                    val iconTint by animateColorAsState(
-                        targetValue = if (selected) {
-                            if (tokens.isDark) Color(0xFF0E081A) else Color.White
-                        } else {
-                            tokens.textSecondary
-                        },
-                        label = "nav_icon_tint"
-                    )
-                    Row(
-                        modifier = Modifier
-                            .testTag(tab.tag)
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(bgColor)
-                            .clickable { onSelectTab(tab) }
-                            .padding(horizontal = if (selected) 16.dp else 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center
-                    ) {
-                        Icon(
-                            imageVector = tab.icon,
-                            contentDescription = tab.label,
-                            tint = iconTint,
-                            modifier = Modifier.size(22.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            listOf(
+                                Color.White.copy(alpha = if (tokens.isDark) 0.09f else 0.42f),
+                                Color.Transparent
+                            )
                         )
-                        if (selected) {
-                            Spacer(Modifier.width(6.dp))
+                    )
+                    .drawBehind {
+                        drawLine(
+                            brush = Brush.horizontalGradient(
+                                listOf(
+                                    Color.Transparent,
+                                    Color.White.copy(alpha = if (tokens.isDark) 0.32f else 0.85f),
+                                    Color.Transparent
+                                )
+                            ),
+                            start = Offset(size.width * 0.12f, 1.dp.toPx()),
+                            end = Offset(size.width * 0.88f, 1.dp.toPx()),
+                            strokeWidth = 1.dp.toPx()
+                        )
+                    }
+                    .padding(horizontal = 6.dp, vertical = 6.dp)
+            ) {
+                val tabCount = TopTab.entries.size
+                val slotWidth = maxWidth / tabCount
+                val targetOffset = slotWidth * selectedTab.ordinal
+                val indicatorOffset by animateDpAsState(
+                    targetValue = targetOffset,
+                    animationSpec = if (reduced) {
+                        snap()
+                    } else {
+                        spring(
+                            dampingRatio = 0.72f,
+                            stiffness = 340f
+                        )
+                    },
+                    label = "liquid_nav_offset"
+                )
+
+                // Liquid droplet stretch during horizontal travel
+                val travelRatio = if (slotWidth.value > 0f) {
+                    (abs((indicatorOffset - targetOffset).value) / slotWidth.value).coerceIn(0f, 1f)
+                } else 0f
+                val pillWidth = slotWidth * (1f + travelRatio * 0.22f)
+                val pillOffset = (indicatorOffset - (pillWidth - slotWidth) / 2f)
+                    .coerceIn(0.dp, (maxWidth - pillWidth).coerceAtLeast(0.dp))
+
+                // Sliding Liquid Glass Capsule Indicator
+                Box(
+                    modifier = Modifier
+                        .offset(x = pillOffset)
+                        .width(pillWidth)
+                        .height(58.dp)
+                        .then(
+                            if (tokens.config.glowIntensity > 0.12f) {
+                                Modifier.shadow(
+                                    elevation = (10 * tokens.config.glowIntensity).dp,
+                                    shape = RoundedCornerShape(28.dp),
+                                    ambientColor = tokens.glowColor,
+                                    spotColor = tokens.glowColor
+                                )
+                            } else Modifier
+                        )
+                        .clip(RoundedCornerShape(28.dp))
+                        .background(
+                            Brush.linearGradient(
+                                listOf(
+                                    tokens.accent.copy(alpha = if (tokens.isDark) 0.36f else 0.22f),
+                                    tokens.secondaryAccent.copy(alpha = if (tokens.isDark) 0.24f else 0.16f)
+                                )
+                            )
+                        )
+                        .drawBehind {
+                            drawLine(
+                                brush = Brush.horizontalGradient(
+                                    listOf(
+                                        Color.Transparent,
+                                        Color.White.copy(alpha = if (tokens.isDark) 0.45f else 0.90f),
+                                        Color.Transparent
+                                    )
+                                ),
+                                start = Offset(size.width * 0.16f, 1.5.dp.toPx()),
+                                end = Offset(size.width * 0.84f, 1.5.dp.toPx()),
+                                strokeWidth = 1.2.dp.toPx()
+                            )
+                        }
+                ) {
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        shape = RoundedCornerShape(28.dp),
+                        color = Color.Transparent,
+                        border = BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = if (tokens.isDark) 0.45f else 0.85f),
+                                    tokens.accent.copy(alpha = 0.72f),
+                                    tokens.secondaryAccent.copy(alpha = 0.50f)
+                                )
+                            )
+                        )
+                    ) {}
+                }
+
+                // Navigation Tabs Row
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(58.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    TopTab.entries.forEach { tab ->
+                        val selected = tab == selectedTab
+                        val interactionSource = remember { MutableInteractionSource() }
+                        val pressScale = rememberLiquidPressScale(interactionSource, pressedScale = 0.93f)
+
+                        val iconScale by animateFloatAsState(
+                            targetValue = if (selected && !reduced) 1.09f else 0.96f,
+                            animationSpec = if (reduced) snap() else spring(
+                                dampingRatio = 0.65f,
+                                stiffness = Spring.StiffnessMediumLow
+                            ),
+                            label = "nav_icon_scale"
+                        )
+                        val contentColor by animateColorAsState(
+                            targetValue = if (selected) {
+                                if (tokens.isDark) Color.White else tokens.accent
+                            } else {
+                                tokens.textSecondary
+                            },
+                            animationSpec = tween(180),
+                            label = "nav_content_color"
+                        )
+
+                        Column(
+                            modifier = Modifier
+                                .width(slotWidth)
+                                .fillMaxHeight()
+                                .testTag(tab.tag)
+                                .graphicsLayer {
+                                    scaleX = pressScale
+                                    scaleY = pressScale
+                                }
+                                .clip(RoundedCornerShape(28.dp))
+                                .clickable(
+                                    interactionSource = interactionSource,
+                                    indication = ripple(bounded = true, color = tokens.accent),
+                                    role = Role.Tab,
+                                    onClick = { onSelectTab(tab) }
+                                ),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .graphicsLayer {
+                                        scaleX = iconScale
+                                        scaleY = iconScale
+                                    }
+                                    .then(
+                                        if (selected && tokens.config.glowIntensity > 0.1f) {
+                                            Modifier.drawBehind {
+                                                drawCircle(
+                                                    brush = Brush.radialGradient(
+                                                        listOf(
+                                                            tokens.accent.copy(alpha = 0.34f * tokens.config.glowIntensity),
+                                                            Color.Transparent
+                                                        )
+                                                    ),
+                                                    radius = size.maxDimension * 0.9f
+                                                )
+                                            }
+                                        } else Modifier
+                                    )
+                            ) {
+                                Crossfade(
+                                    targetState = selected,
+                                    animationSpec = tween(160),
+                                    label = "nav_icon_morph"
+                                ) { active ->
+                                    Icon(
+                                        imageVector = if (active) tab.activeIcon else tab.inactiveIcon,
+                                        contentDescription = tab.label,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                            }
+                            Spacer(Modifier.height(2.dp))
                             Text(
                                 text = tab.label,
-                                style = MaterialTheme.typography.labelLarge,
-                                color = iconTint,
-                                maxLines = 1
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 10.5.sp,
+                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                                ),
+                                color = contentColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                         }
                     }
@@ -174,17 +370,44 @@ fun LuminaNavigationRail(
 ) {
     val tokens = LocalLuminaTheme.current
     NavigationRail(
-        modifier = modifier,
-        containerColor = tokens.glassCardColor,
+        modifier = modifier.drawBehind {
+            drawLine(
+                color = tokens.glassBorderColor.copy(alpha = 0.55f),
+                start = Offset(size.width - 1.dp.toPx(), 0f),
+                end = Offset(size.width - 1.dp.toPx(), size.height),
+                strokeWidth = 1.dp.toPx()
+            )
+        },
+        containerColor = if (tokens.isDark) Color(0xCC130F24) else Color(0xE8FFFFFF),
         contentColor = tokens.textPrimary
     ) {
         Spacer(Modifier.height(16.dp))
         TopTab.entries.forEach { tab ->
+            val selected = tab == selectedTab
             NavigationRailItem(
-                selected = tab == selectedTab,
+                selected = selected,
                 onClick = { onSelectTab(tab) },
-                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                label = { Text(tab.label) },
+                icon = {
+                    Crossfade(targetState = selected, animationSpec = tween(160), label = "rail_icon") { active ->
+                        Icon(
+                            imageVector = if (active) tab.activeIcon else tab.inactiveIcon,
+                            contentDescription = tab.label
+                        )
+                    }
+                },
+                label = {
+                    Text(
+                        text = tab.label,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
+                    )
+                },
+                colors = NavigationRailItemDefaults.colors(
+                    selectedIconColor = tokens.accent,
+                    selectedTextColor = tokens.accent,
+                    indicatorColor = tokens.accent.copy(alpha = 0.22f),
+                    unselectedIconColor = tokens.textSecondary,
+                    unselectedTextColor = tokens.textSecondary
+                ),
                 modifier = Modifier.testTag(tab.tag)
             )
         }
@@ -207,12 +430,15 @@ fun MiniPlayerBar(
         (snapshot.positionMs.toFloat() / snapshot.durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
 
+    val playInteraction = remember { MutableInteractionSource() }
+    val playScale = rememberLiquidPressScale(playInteraction, pressedScale = 0.90f)
+
     GlassCard(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .testTag("mini_player_bar"),
-        cornerRadius = 22.dp,
+        cornerRadius = 24.dp,
         highlightAccent = true,
         onClick = onOpenNowPlaying
     ) {
@@ -226,8 +452,8 @@ fun MiniPlayerBar(
                 ArtworkImage(
                     artworkUri = song.artworkUri,
                     contentDescription = song.title,
-                    modifier = Modifier.size(46.dp),
-                    cornerRadius = 12.dp
+                    modifier = Modifier.size(48.dp),
+                    cornerRadius = 14.dp
                 )
                 Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
@@ -259,11 +485,20 @@ fun MiniPlayerBar(
                 Surface(
                     shape = CircleShape,
                     color = tokens.accent,
+                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.45f)),
                     modifier = Modifier
-                        .size(40.dp)
+                        .size(42.dp)
+                        .graphicsLayer {
+                            scaleX = playScale
+                            scaleY = playScale
+                        }
                         .testTag("mini_player_play_pause")
                         .clip(CircleShape)
-                        .clickable(onClick = onTogglePlayPause)
+                        .clickable(
+                            interactionSource = playInteraction,
+                            indication = ripple(bounded = true, color = Color.White),
+                            onClick = onTogglePlayPause
+                        )
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
@@ -450,8 +685,9 @@ fun SongActionSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (tokens.isDark) Color(0xFF18122B) else Color(0xFFF6F4FF),
-        contentColor = tokens.textPrimary
+        containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+        contentColor = tokens.textPrimary,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
         Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -520,6 +756,7 @@ fun SongActionSheet(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showNewPlaylistDialog = false },
+            containerColor = if (tokens.isDark) Color(0xFF191330) else Color(0xFFF8F6FF),
             title = { Text("Create Playlist") },
             text = {
                 OutlinedTextField(
@@ -552,11 +789,21 @@ private fun SheetActionRow(
     onClick: () -> Unit
 ) {
     val tokens = LocalLuminaTheme.current
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressScale = rememberLiquidPressScale(interactionSource, pressedScale = 0.98f)
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(RoundedCornerShape(14.dp))
-            .clickable(onClick = onClick)
+            .clickable(
+                interactionSource = interactionSource,
+                indication = ripple(color = tokens.accent),
+                onClick = onClick
+            )
             .padding(horizontal = 12.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -573,8 +820,10 @@ fun SongDetailsDialog(
     sampleRateHz: Int,
     onDismiss: () -> Unit
 ) {
+    val tokens = LocalLuminaTheme.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = if (tokens.isDark) Color(0xFF191330) else Color(0xFFF8F6FF),
         title = { Text("Track Metadata") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

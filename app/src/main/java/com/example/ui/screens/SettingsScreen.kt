@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ColorLens
@@ -36,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -331,19 +333,25 @@ private fun PermissionRow(
     granted: Boolean,
     onAction: () -> Unit
 ) {
-    val tokens = LocalLuminaTheme.current
+    val statusColor = if (granted) Color(0xFF3EF2B6) else Color(0xFFFF7597)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(label, style = MaterialTheme.typography.bodyMedium)
-            Text(
-                text = if (granted) "Granted" else "Not Granted",
-                style = MaterialTheme.typography.labelSmall,
-                color = if (granted) Color(0xFF3EF2B6) else Color(0xFFFF7597)
-            )
+            Surface(
+                shape = RoundedCornerShape(50),
+                color = statusColor.copy(alpha = 0.14f)
+            ) {
+                Text(
+                    text = if (granted) "Granted" else "Not Granted",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = statusColor,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
         }
         if (!granted) {
             OutlinedButton(onClick = onAction) { Text("Allow") }

@@ -1,5 +1,10 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,6 +27,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.PlaylistPlay
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
@@ -32,7 +38,6 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shuffle
-import androidx.compose.material.icons.rounded.Sort
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -64,6 +69,7 @@ import com.example.ui.components.ArtworkImage
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassIconButton
 import com.example.ui.components.GlassPillChip
+import com.example.ui.components.LiquidLoadingIndicator
 import com.example.ui.components.SongRowCard
 import com.example.ui.theme.LocalLuminaTheme
 import com.example.viewmodel.PlaylistWithSongs
@@ -146,7 +152,7 @@ fun LibraryScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box {
                     GlassIconButton(
-                        icon = Icons.Rounded.Sort,
+                        icon = Icons.AutoMirrored.Rounded.Sort,
                         contentDescription = "Sort tracks",
                         onClick = { showSortMenu = true }
                     )
@@ -214,8 +220,22 @@ fun LibraryScreen(
 
         Spacer(Modifier.height(12.dp))
 
-        // Tab Body
-        when (selectedTab) {
+        if (library.isScanning) {
+            LiquidLoadingIndicator(
+                label = "Indexing local audio files...",
+                modifier = Modifier.padding(horizontal = 20.dp)
+            )
+            Spacer(Modifier.height(10.dp))
+        }
+
+        // Tab Body with fluid transition
+        AnimatedContent(
+            targetState = selectedTab,
+            transitionSpec = { fadeIn(tween(180)) togetherWith fadeOut(tween(140)) },
+            label = "library_tab_transition",
+            modifier = Modifier.fillMaxSize()
+        ) { activeTab ->
+        when (activeTab) {
             LibraryTab.SONGS -> {
                 LazyColumn(
                     modifier = Modifier.fillMaxSize(),
@@ -451,6 +471,7 @@ fun LibraryScreen(
                     }
                 }
             }
+        }
         }
     }
 

@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,6 +69,7 @@ import com.example.model.FileSortOrder
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassIconButton
 import com.example.ui.components.GlassPillChip
+import com.example.ui.components.LiquidLoadingIndicator
 import com.example.ui.components.StoragePermissionCard
 import com.example.ui.components.formatFileSize
 import com.example.ui.theme.LocalLuminaTheme
@@ -221,67 +226,82 @@ fun FileManagerScreen(
         Spacer(Modifier.height(10.dp))
 
         // Multi-Select Action Bar or Clipboard Paste Banner
-        if (state.selectedPaths.isNotEmpty()) {
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                highlightAccent = true,
-                cornerRadius = 18.dp,
-                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text("${state.selectedPaths.size} selected", style = MaterialTheme.typography.titleSmall)
-                    Row {
-                        IconButton(onClick = { onStageClipboard(state.selectedPaths.toList(), false) }) {
-                            Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy")
-                        }
-                        IconButton(onClick = { onStageClipboard(state.selectedPaths.toList(), true) }) {
-                            Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = "Move")
-                        }
-                        IconButton(onClick = { deleteConfirmPaths = state.selectedPaths.toList() }) {
-                            Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = Color(0xFFFF5C8A))
-                        }
-                        IconButton(onClick = onClearSelection) {
-                            Icon(Icons.Rounded.Close, contentDescription = "Clear selection")
-                        }
-                    }
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-        } else if (state.clipboardPaths.isNotEmpty()) {
-            GlassCard(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp),
-                highlightAccent = true,
-                cornerRadius = 18.dp,
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Text(
-                        text = "${if (state.clipboardIsMove) "Move" else "Copy"} ${state.clipboardPaths.size} item(s) here",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    Button(
-                        onClick = onPasteClipboard,
-                        colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
+        androidx.compose.animation.AnimatedVisibility(
+            visible = state.selectedPaths.isNotEmpty() || state.clipboardPaths.isNotEmpty(),
+            enter = fadeIn() + expandVertically(),
+            exit = fadeOut() + shrinkVertically()
+        ) {
+            Column {
+                if (state.selectedPaths.isNotEmpty()) {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        highlightAccent = true,
+                        cornerRadius = 18.dp,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                     ) {
-                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(6.dp))
-                        Text("Paste")
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text("${state.selectedPaths.size} selected", style = MaterialTheme.typography.titleSmall)
+                            Row {
+                                IconButton(onClick = { onStageClipboard(state.selectedPaths.toList(), false) }) {
+                                    Icon(Icons.Rounded.ContentCopy, contentDescription = "Copy")
+                                }
+                                IconButton(onClick = { onStageClipboard(state.selectedPaths.toList(), true) }) {
+                                    Icon(Icons.AutoMirrored.Rounded.DriveFileMove, contentDescription = "Move")
+                                }
+                                IconButton(onClick = { deleteConfirmPaths = state.selectedPaths.toList() }) {
+                                    Icon(Icons.Rounded.Delete, contentDescription = "Delete", tint = Color(0xFFFF5C8A))
+                                }
+                                IconButton(onClick = onClearSelection) {
+                                    Icon(Icons.Rounded.Close, contentDescription = "Clear selection")
+                                }
+                            }
+                        }
+                    }
+                } else if (state.clipboardPaths.isNotEmpty()) {
+                    GlassCard(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 20.dp),
+                        highlightAccent = true,
+                        cornerRadius = 18.dp,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp)
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Text(
+                                text = "${if (state.clipboardIsMove) "Move" else "Copy"} ${state.clipboardPaths.size} item(s) here",
+                                style = MaterialTheme.typography.bodyMedium
+                            )
+                            Button(
+                                onClick = onPasteClipboard,
+                                colors = ButtonDefaults.buttonColors(containerColor = tokens.accent)
+                            ) {
+                                Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Paste")
+                            }
+                        }
                     }
                 }
+                Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.height(8.dp))
+        }
+
+        if (state.isLoading) {
+            LiquidLoadingIndicator(
+                label = "Reading directory...",
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 4.dp)
+            )
+            Spacer(Modifier.height(6.dp))
         }
 
         // File List
