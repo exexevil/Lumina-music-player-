@@ -74,6 +74,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -94,6 +95,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -150,7 +152,9 @@ fun NowPlayingScreen(
     onJumpToQueueIndex: (Int) -> Unit,
     onMoveQueueItem: (Int, Int) -> Unit,
     onRemoveQueueItem: (Int) -> Unit,
-    onVisualizerVisibilityChanged: (Boolean) -> Unit
+    onVisualizerVisibilityChanged: (Boolean) -> Unit,
+    playerTranslationY: State<Float>? = null,
+    onPullDownDrag: ((dragY: Float, velocityY: Float, finished: Boolean, cancelled: Boolean) -> Unit)? = null
 ) {
     val tokens = LocalLuminaTheme.current
     val song = snapshot.currentSong
@@ -180,12 +184,50 @@ fun NowPlayingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
+            .graphicsLayer { translationY = playerTranslationY?.value ?: 0f }
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // Dedicated drag handle keeps the dismiss gesture away from lyrics, seek bars and controls.
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(22.dp)
+                .pointerInput(onPullDownDrag) {
+                    var dragY = 0f
+                    val velocityTracker = VelocityTracker()
+                    detectDragGestures(
+                        onDragStart = {
+                            dragY = 0f
+                            velocityTracker.resetTracking()
+                        },
+                        onDragEnd = {
+                            onPullDownDrag?.invoke(dragY, velocityTracker.calculateVelocity().y, true, false)
+                        },
+                        onDragCancel = {
+                            onPullDownDrag?.invoke(dragY, 0f, true, true)
+                        }
+                    ) { change, amount ->
+                        dragY += amount.y
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        if (dragY > 0f) onPullDownDrag?.invoke(dragY, 0f, false, false)
+                        change.consume()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(tokens.textSecondary.copy(alpha = 0.34f))
+            )
+        }
+
         // Top Header
         Row(
             modifier = Modifier
@@ -250,11 +292,8 @@ fun NowPlayingScreen(
                         detectDragGestures(
                             onDragStart = { dragX = 0f; dragY = 0f; stageDragX = 0f; stageDragY = 0f },
                             onDragEnd = {
-                                when {
-                                    abs(dragY) >= threshold && dragY > abs(dragX) * 1.2f -> onBack()
-                                    abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
-                                        if (dragX < 0f) onNext() else onPrevious()
-                                    }
+                                if (abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f) {
+                                    if (dragX < 0f) onNext() else onPrevious()
                                 }
                                 stageDragX = 0f
                                 stageDragY = 0f
