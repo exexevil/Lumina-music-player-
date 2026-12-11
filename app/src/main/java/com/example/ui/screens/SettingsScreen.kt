@@ -387,6 +387,18 @@ fun SettingsScreen(
                         }
                     }
                 }
+                Text("Custom Background Color", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    items(listOf(0xFF20242E, 0xFF0F172A, 0xFF1E3A8A, 0xFF164E63, 0xFF3B1D5A, 0xFFF1F5F9).map { it.toLong() }) { argb ->
+                        Surface(
+                            modifier = Modifier.size(34.dp),
+                            shape = RoundedCornerShape(50),
+                            color = Color(argb),
+                            border = androidx.compose.foundation.BorderStroke(2.dp, if (miniPlayerSettings.customBackgroundArgb == argb) tokens.accent else tokens.glassBorderColor),
+                            onClick = { onUpdateMiniPlayerSettings(miniPlayerSettings.copy(customBackgroundArgb = argb, background = "SOLID")) }
+                        ) {}
+                    }
+                }
                 StudioSlider("Height", "${miniPlayerSettings.heightDp.toInt()} dp", miniPlayerSettings.heightDp, 64f..112f) {
                     onUpdateMiniPlayerSettings(miniPlayerSettings.copy(heightDp = it))
                 }
@@ -438,6 +450,9 @@ fun SettingsScreen(
                 }
                 ToggleRow("Swipe Right", "Play previous track", miniPlayerSettings.swipeRightEnabled) {
                     onUpdateMiniPlayerSettings(miniPlayerSettings.copy(swipeRightEnabled = it))
+                }
+                ToggleRow("Swipe Down", "Hide the Mini Player while playback continues", miniPlayerSettings.swipeDownEnabled) {
+                    onUpdateMiniPlayerSettings(miniPlayerSettings.copy(swipeDownEnabled = it))
                 }
                 OutlinedButton(onClick = onResetMiniPlayerSettings, modifier = Modifier.fillMaxWidth()) {
                     Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
