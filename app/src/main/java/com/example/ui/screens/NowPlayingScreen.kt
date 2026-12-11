@@ -604,6 +604,8 @@ fun NowPlayingScreen(
                 }
             }
         }
+        }
+
         // Fixed top handle remains available even when lyrics/content is scrolled.
         Box(
             modifier = Modifier
