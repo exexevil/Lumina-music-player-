@@ -313,7 +313,9 @@ fun LuminaRootApp(
         else -> TopTab.HOME
     }
 
-    val hasMiniPlayer = playerSnapshot.currentSong != null
+    var miniPlayerDismissed by remember { mutableStateOf(false) }
+    LaunchedEffect(playerSnapshot.currentSong?.id) { miniPlayerDismissed = false }
+    val hasMiniPlayer = playerSnapshot.currentSong != null && !miniPlayerDismissed
     val barVisible = showChrome && !useNavigationRail && navigationConfig.isVisible
     val barIsTop = barVisible && navigationConfig.position == NavBarPosition.TOP
     val barIsBottom = barVisible && navigationConfig.position == NavBarPosition.BOTTOM
@@ -818,6 +820,7 @@ fun LuminaRootApp(
                                         onToggleFavorite = {
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
                                         },
+                                        onDismiss = { miniPlayerDismissed = true },
                                         settings = miniPlayerSettings
                                     )
                                     if (barIsBottom) {

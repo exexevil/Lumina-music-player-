@@ -99,6 +99,7 @@ class ThemePreferencesRepository(private val context: Context) {
         val WIDGET_SHOW_PROGRESS = booleanPreferencesKey("widget_show_progress")
         val WIDGET_MATCH_THEME = booleanPreferencesKey("widget_match_theme")
         val WIDGET_ROUNDED = booleanPreferencesKey("widget_rounded")
+        val MINI_PLAYER_SETTINGS = stringPreferencesKey("mini_player_settings")
 
         val LAST_SONG_ID = longPreferencesKey("last_song_id")
         val LAST_POSITION_MS = longPreferencesKey("last_position_ms")

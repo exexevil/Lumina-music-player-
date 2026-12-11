@@ -98,6 +98,8 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.layout.ContentScale
+import coil.compose.AsyncImage
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -723,6 +725,7 @@ fun MiniPlayerBar(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onDismiss: () -> Unit = {},
     settings: MiniPlayerSettings = MiniPlayerSettings(),
     modifier: Modifier = Modifier
 ) {
@@ -738,7 +741,7 @@ fun MiniPlayerBar(
     val playScale = rememberLiquidPressScale(playInteraction, pressedScale = 0.90f)
     val artistTextColor = if (tokens.isDark) Color(0xFFE2E8F0) else Color(0xFF334155)
     val miniSurfaceColor = when (settings.background) {
-        "TRANSPARENT" -> Color.Transparent
+        "TRANSPARENT", "DYNAMIC_ART" -> Color.Transparent
         "SOLID" -> Color(settings.customBackgroundArgb).copy(alpha = settings.backgroundOpacity)
         else -> null
     }
@@ -746,9 +749,7 @@ fun MiniPlayerBar(
         "GRADIENT" -> Brush.linearGradient(
             listOf(Color(settings.customBackgroundArgb).copy(alpha = settings.backgroundOpacity), tokens.accent.copy(alpha = settings.backgroundOpacity * 0.72f))
         )
-        "DYNAMIC_ART" -> Brush.linearGradient(
-            listOf(tokens.accent.copy(alpha = settings.backgroundOpacity), tokens.secondaryAccent.copy(alpha = settings.backgroundOpacity * 0.82f), tokens.glassCardColor)
-        )
+        "TRANSPARENT", "DYNAMIC_ART" -> Brush.linearGradient(listOf(Color.Transparent, Color.Transparent))
         else -> null
     }
 
@@ -756,7 +757,7 @@ fun MiniPlayerBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = if (settings.layout == "FLOATING") 22.dp else 16.dp)
-            .height(settings.heightDp.dp)
+            .height(when (settings.layout) { "COMPACT" -> minOf(settings.heightDp, 68f).dp; "EXPANDED" -> maxOf(settings.heightDp, 92f).dp; else -> settings.heightDp.dp })
             .testTag("mini_player_bar"),
         cornerRadius = settings.cornerRadiusDp.dp,
         highlightAccent = settings.background == "GLASS" || settings.background == "DYNAMIC_ART",
@@ -764,6 +765,25 @@ fun MiniPlayerBar(
         surfaceBrushOverride = miniSurfaceBrush,
         onClick = onOpenNowPlaying
     ) {
+        if (settings.background == "DYNAMIC_ART" && !song.artworkUri.isNullOrBlank()) {
+            AsyncImage(
+                model = song.artworkUri,
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize().blur(22.dp).graphicsLayer { alpha = 0.34f }
+            )
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        listOf(
+                            (if (tokens.isDark) Color(0xFF080B12) else Color(0xFFF8FAFC)).copy(alpha = 0.42f),
+                            Color.Transparent,
+                            (if (tokens.isDark) Color(0xFF080B12) else Color(0xFFF8FAFC)).copy(alpha = 0.54f)
+                        )
+                    )
+                )
+            )
+        }
         Column {
             Row(
                 modifier = Modifier
@@ -784,6 +804,7 @@ fun MiniPlayerBar(
                                     when {
                                         abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
                                             if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
+                                            else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
                                         }
                                         abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
                                             if (dragX < 0f && settings.swipeLeftEnabled) onNext() else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
@@ -823,7 +844,7 @@ fun MiniPlayerBar(
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 (if (tokens.isDark) Color(0xFF10141D) else Color(0xFFF8FAFC))
-                                    .copy(alpha = if (settings.background == "TRANSPARENT" || settings.background == "DYNAMIC_ART") 0.72f else 0.38f)
+                                    .copy(alpha = 0.88f)
                             )
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.Center
