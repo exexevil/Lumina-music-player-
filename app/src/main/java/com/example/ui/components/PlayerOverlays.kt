@@ -803,7 +803,8 @@ fun MiniPlayerBar(
                                 onDragEnd = {
                                     when {
                                         abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
-                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()\n                                            else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
+                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
+                                            else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
                                         }
                                         abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
                                             if (dragX < 0f && settings.swipeLeftEnabled) onNext() else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
