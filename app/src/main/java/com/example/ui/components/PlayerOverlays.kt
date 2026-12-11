@@ -726,6 +726,8 @@ fun MiniPlayerBar(
 ) {
     val song = snapshot.currentSong ?: return
     val tokens = LocalLuminaTheme.current
+    var gestureOffsetX by remember { mutableFloatStateOf(0f) }
+    var gestureOffsetY by remember { mutableFloatStateOf(0f) }
     val progress = if (snapshot.durationMs > 0L) {
         (snapshot.positionMs.toFloat() / snapshot.durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
@@ -742,7 +744,7 @@ fun MiniPlayerBar(
                 var dragY = 0f
                 val threshold = 56.dp.toPx()
                 detectDragGestures(
-                    onDragStart = { dragX = 0f; dragY = 0f },
+                    onDragStart = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f },
                     onDragEnd = {
                         when {
                             abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
@@ -752,13 +754,24 @@ fun MiniPlayerBar(
                                 if (dragX < 0f) onNext() else onPrevious()
                             }
                         }
+                        gestureOffsetX = 0f
+                        gestureOffsetY = 0f
                     },
-                    onDragCancel = { dragX = 0f; dragY = 0f }
+                    onDragCancel = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f }
                 ) { change, amount ->
                     dragX += amount.x
                     dragY += amount.y
+                    gestureOffsetX = dragX
+                    gestureOffsetY = dragY
                     change.consume()
                 }
+            }
+            .graphicsLayer {
+                translationX = gestureOffsetX * 0.12f
+                translationY = gestureOffsetY * 0.10f
+                val progress = (abs(gestureOffsetX) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                scaleX = 1f - progress * 0.025f
+                scaleY = 1f - (gestureOffsetY.coerceAtLeast(0f) / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) * 0.035f
             }
             .testTag("mini_player_bar"),
         cornerRadius = 24.dp,
