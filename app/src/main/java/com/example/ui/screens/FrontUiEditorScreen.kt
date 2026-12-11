@@ -18,6 +18,8 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
@@ -121,7 +123,7 @@ fun FrontUiEditorScreen(
     val moveStickerState = rememberUpdatedState(moveSticker)
 
     Column(
-        modifier = Modifier.fillMaxSize().background(tokens.bgMid).padding(horizontal = 18.dp),
+        modifier = Modifier.fillMaxSize().background(tokens.bgMid).verticalScroll(rememberScrollState()).padding(horizontal = 18.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Row(
@@ -256,7 +258,7 @@ fun FrontUiEditorScreen(
         }
 
         Column(
-            modifier = Modifier.weight(1f, fill = false),
+            modifier = Modifier.fillMaxWidth(),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             Text("HOME LAYOUT", style = MaterialTheme.typography.labelLarge, color = tokens.textSecondary)
