@@ -257,7 +257,7 @@ fun HomeScreen(
             item(key = "home_scanning_indicator") {
                 LiquidLoadingIndicator(
                     label = "Scanning your music library...",
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp)
                 )
             }
         }
@@ -270,7 +270,7 @@ fun HomeScreen(
                     description = "Lumina needs audio storage permission to scan your offline music files, album artwork, and LRC lyrics.",
                     buttonLabel = "Allow Audio Access",
                     onRequestClick = onRequestAudioPermission,
-                    modifier = Modifier.padding(horizontal = 20.dp)
+                    modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp)
                 )
             }
         } else if (library.songs.isEmpty() && !library.isScanning) {
@@ -278,7 +278,7 @@ fun HomeScreen(
                 GlassCard(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 20.dp),
+                        .padding(horizontal = frontUiCustomization.contentPaddingDp.dp),
                     contentPadding = PaddingValues(20.dp)
                 ) {
                     Column(horizontalAlignment = Alignment.Start) {
@@ -335,7 +335,7 @@ fun HomeScreen(
                                     onRescanLibrary()
                                 }
                             },
-                            modifier = Modifier.padding(horizontal = 20.dp)
+                            modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp)
                         )
                     }
                 }
@@ -343,10 +343,10 @@ fun HomeScreen(
                 HomeSectionType.QUICK_CATEGORIES -> {
                     if (library.genres.isNotEmpty()) {
                         item(key = "sec_genres") {
-                            SectionHeader("Genres & Moods", modifier = Modifier.padding(horizontal = 20.dp))
+                            SectionHeader("Genres & Moods", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
                             Spacer(Modifier.height(10.dp))
                             LazyRow(
-                                contentPadding = PaddingValues(horizontal = 20.dp),
+                                contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
                                 horizontalArrangement = Arrangement.spacedBy(12.dp)
                             ) {
                                 items(library.genres.take(12), key = { it.name }) { genre ->
@@ -416,10 +416,10 @@ fun HomeScreen(
                 HomeSectionType.FAVORITES -> {
                     if (favorites.isNotEmpty()) {
                         item(key = "sec_favorites") {
-                            SectionHeader("My Favorites", modifier = Modifier.padding(horizontal = 20.dp))
+                            SectionHeader("My Favorites", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
                             Spacer(Modifier.height(10.dp))
                             Column(
-                                modifier = Modifier.padding(horizontal = 20.dp),
+                                modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp),
                                 verticalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
                                 favorites.take(5).forEachIndexed { idx, song ->
@@ -619,10 +619,10 @@ private fun HorizontalSongCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader(title, modifier = Modifier.padding(horizontal = 20.dp))
+        SectionHeader(title, modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(songs.size, key = { idx -> "${title}_${songs[idx].id}" }) { idx ->
@@ -708,10 +708,10 @@ private fun HorizontalAlbumCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader("Albums", modifier = Modifier.padding(horizontal = 20.dp))
+        SectionHeader("Albums", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(albums, key = { it.id }) { album ->
@@ -759,10 +759,10 @@ private fun HorizontalArtistCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader("Artists", modifier = Modifier.padding(horizontal = 20.dp))
+        SectionHeader("Artists", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(artists, key = { it.name }) { artist ->
@@ -806,10 +806,10 @@ private fun HorizontalPlaylistCarousel(
 ) {
     val tokens = LocalLuminaTheme.current
     Column {
-        SectionHeader("Your Playlists", modifier = Modifier.padding(horizontal = 20.dp))
+        SectionHeader("Your Playlists", modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp))
         Spacer(Modifier.height(12.dp))
         LazyRow(
-            contentPadding = PaddingValues(horizontal = 20.dp),
+            contentPadding = PaddingValues(horizontal = frontUiCustomization.contentPaddingDp.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             items(playlists, key = { it.playlist.id }) { pl ->
