@@ -26,6 +26,7 @@ import com.example.model.WidgetSettings
 import com.example.theme.BackupPlaylist
 import com.example.theme.LuminaBackupPayload
 import com.example.theme.NavigationConfig
+import com.example.theme.MiniPlayerSettings
 import com.example.theme.ThemeConfig
 import com.example.theme.ThemePreset
 import com.example.widget.WidgetStateStore
@@ -102,6 +103,9 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
 
     val widgetSettings: StateFlow<WidgetSettings> = themeRepository.widgetSettingsFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, WidgetSettings())
+
+    val miniPlayerSettings: StateFlow<MiniPlayerSettings> = themeRepository.miniPlayerSettingsFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, MiniPlayerSettings())
 
     private var themePersistJob: Job? = null
     private var navPersistJob: Job? = null
@@ -535,6 +539,17 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             themeRepository.updateLibrarySettings(settings)
         }
+    }
+
+    fun updateMiniPlayerSettings(settings: MiniPlayerSettings) {
+        viewModelScope.launch {
+            themeRepository.updateMiniPlayerSettings(settings)
+        }
+    }
+
+    fun resetMiniPlayerSettings() {
+        updateMiniPlayerSettings(MiniPlayerSettings())
+        _toastMessage.value = "Mini Player settings reset"
     }
 
     fun updateWidgetSettings(settings: WidgetSettings) {
