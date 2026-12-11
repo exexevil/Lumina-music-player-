@@ -81,6 +81,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -157,6 +158,7 @@ fun NowPlayingScreen(
     onPullDownDrag: ((dragY: Float, velocityY: Float, finished: Boolean, cancelled: Boolean) -> Unit)? = null
 ) {
     val tokens = LocalLuminaTheme.current
+    val pullDownDragCallback = rememberUpdatedState(onPullDownDrag)
     val song = snapshot.currentSong
     var stageMode by remember { mutableStateOf(CenterStageMode.ARTWORK) }
     var stageDragX by remember { mutableFloatStateOf(0f) }
@@ -196,7 +198,7 @@ fun NowPlayingScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(22.dp)
-                .pointerInput(onPullDownDrag) {
+                .pointerInput(Unit) {
                     var dragY = 0f
                     val velocityTracker = VelocityTracker()
                     detectDragGestures(
@@ -205,15 +207,15 @@ fun NowPlayingScreen(
                             velocityTracker.resetTracking()
                         },
                         onDragEnd = {
-                            onPullDownDrag?.invoke(dragY, velocityTracker.calculateVelocity().y, true, false)
+                            pullDownDragCallback.value?.invoke(dragY, velocityTracker.calculateVelocity().y, true, false)
                         },
                         onDragCancel = {
-                            onPullDownDrag?.invoke(dragY, 0f, true, true)
+                            pullDownDragCallback.value?.invoke(dragY, 0f, true, true)
                         }
                     ) { change, amount ->
                         dragY += amount.y
                         velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        if (dragY > 0f) onPullDownDrag?.invoke(dragY, 0f, false, false)
+                        if (dragY > 0f) pullDownDragCallback.value?.invoke(dragY, 0f, false, false)
                         change.consume()
                     }
                 },
