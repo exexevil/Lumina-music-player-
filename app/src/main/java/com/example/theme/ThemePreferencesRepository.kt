@@ -14,6 +14,7 @@ import com.example.model.AudioSettings
 import com.example.model.HomeSectionConfig
 import com.example.model.HomeSectionType
 import com.example.model.LibrarySettings
+import com.example.model.FrontUiCustomization
 import com.example.model.VisualizerSettings
 import com.example.model.VisualizerStyle
 import com.example.model.WidgetSettings
@@ -79,6 +80,7 @@ class ThemePreferencesRepository(private val context: Context) {
         val PROFILE_NAME = stringPreferencesKey("profile_name")
         val PROFILE_AVATAR_URI = stringPreferencesKey("profile_avatar_uri")
         val HOME_SECTIONS_JSON = stringPreferencesKey("home_sections_json")
+        val FRONT_UI_CUSTOMIZATION = stringPreferencesKey("front_ui_customization")
 
         val PLAYBACK_SPEED = floatPreferencesKey("playback_speed")
         val GAPLESS = booleanPreferencesKey("gapless_playback")
@@ -194,6 +196,13 @@ class ThemePreferencesRepository(private val context: Context) {
         }
     }
 
+    val frontUiCustomizationFlow: Flow<FrontUiCustomization> = context.luminaDataStore.data.map { prefs ->
+        val raw = prefs[Keys.FRONT_UI_CUSTOMIZATION]
+        if (raw.isNullOrBlank()) FrontUiCustomization.default()
+        else runCatching { json.decodeFromString<FrontUiCustomization>(raw) }
+            .getOrDefault(FrontUiCustomization.default())
+    }
+
     val audioSettingsFlow: Flow<AudioSettings> = context.luminaDataStore.data.map { prefs ->
         AudioSettings(
             playbackSpeed = prefs[Keys.PLAYBACK_SPEED] ?: 1.0f,
@@ -296,6 +305,27 @@ class ThemePreferencesRepository(private val context: Context) {
     suspend fun updateHomeSections(sections: List<HomeSectionConfig>) {
         context.luminaDataStore.edit { prefs ->
             prefs[Keys.HOME_SECTIONS_JSON] = json.encodeToString(sections)
+        }
+    }
+
+    suspend fun updateFrontUiCustomization(settings: FrontUiCustomization) {
+        val safe = settings.copy(
+            sectionSpacingDp = settings.sectionSpacingDp.coerceIn(8f, 32f),
+            contentPaddingDp = settings.contentPaddingDp.coerceIn(8f, 32f),
+            cornerRadiusDp = settings.cornerRadiusDp.coerceIn(8f, 36f),
+            backgroundOpacity = settings.backgroundOpacity.coerceIn(0.35f, 1f),
+            stickers = settings.stickers.take(24).map { sticker ->
+                sticker.copy(
+                    x = sticker.x.coerceIn(0.04f, 0.96f),
+                    y = sticker.y.coerceIn(0.04f, 0.96f),
+                    scale = sticker.scale.coerceIn(0.6f, 2f),
+                    rotation = sticker.rotation.coerceIn(-45f, 45f),
+                    opacity = sticker.opacity.coerceIn(0.2f, 1f)
+                )
+            }
+        )
+        context.luminaDataStore.edit { prefs ->
+            prefs[Keys.FRONT_UI_CUSTOMIZATION] = json.encodeToString(safe)
         }
     }
 
