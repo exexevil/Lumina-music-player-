@@ -59,6 +59,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -245,7 +246,7 @@ fun HomeScreen(
                         Text(
                             text = sticker.emoji,
                             fontSize = (20f * sticker.scale).sp,
-                            modifier = Modifier.alpha(sticker.opacity)
+                            modifier = Modifier.graphicsLayer { alpha = sticker.opacity; rotationZ = sticker.rotation }
                         )
                     }
                 }
@@ -350,7 +351,7 @@ fun HomeScreen(
                             ) {
                                 items(library.genres.take(12), key = { it.name }) { genre ->
                                     GlassCard(
-                                        cornerRadius = 20.dp,
+                                        cornerRadius = frontUiCustomization.cornerRadiusDp.dp,
                                         onClick = { onOpenGenre(genre.name) },
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)
                                     ) {
