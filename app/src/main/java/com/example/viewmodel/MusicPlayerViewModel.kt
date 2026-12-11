@@ -15,6 +15,7 @@ import com.example.model.AudioSettings
 import com.example.model.FileEntry
 import com.example.model.FileSortOrder
 import com.example.model.HomeSectionConfig
+import com.example.model.FrontUiCustomization
 import com.example.model.LibrarySettings
 import com.example.model.LyricsData
 import com.example.model.PlayerSnapshot
@@ -91,6 +92,15 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
 
     val homeSections: StateFlow<List<HomeSectionConfig>> = themeRepository.homeSectionsFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, themeRepository.defaultHomeSections())
+
+    val frontUiCustomization: StateFlow<FrontUiCustomization> = themeRepository.frontUiCustomizationFlow
+        .stateIn(viewModelScope, SharingStarted.Eagerly, FrontUiCustomization.default())
+
+    fun updateFrontUiCustomization(settings: FrontUiCustomization) {
+        viewModelScope.launch {
+            themeRepository.updateFrontUiCustomization(settings)
+        }
+    }
 
     private val _audioSettings = MutableStateFlow(AudioSettings())
     val audioSettings: StateFlow<AudioSettings> = _audioSettings.asStateFlow()
