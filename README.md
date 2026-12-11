@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/exexevil/Lumina-music-player-?display_name=tag)](https://github.com/exexevil/Lumina-music-player-/releases/latest)
 [![Platform](https://img.shields.io/badge/platform-Android%207.0%2B-3DDC84?logo=android&logoColor=white)](https://developer.android.com/about/versions/nougat)
 
-Lumina is an Android music player for listening to music stored on your device. It combines local-library playback with a customizable, glass-inspired interface, audio visualization, lyrics, playback widgets, and Android media controls.
+Lumina Music Player is an offline Android music player for audio files stored on your device. Built with Kotlin and Jetpack Compose, Lumina combines local music library management, Media3 playback, a customizable glassmorphism-inspired interface, a real-time audio visualizer, synchronized LRC lyrics, home-screen music widgets, and Android media controls. It is designed for people looking for an Android local music player with visual customization and on-device playback.
 
 > **Project status:** Active development. The repository currently has one published release, `v1.0-b10`. The latest `main` branch includes unreleased development changes; see [Releases](https://github.com/exexevil/Lumina-music-player-/releases) and [CHANGELOG.md](CHANGELOG.md).
 
@@ -162,6 +162,28 @@ On Windows, use `gradlew.bat assembleDebug` instead of `./gradlew assembleDebug`
 The repository was created on 11 December 2026 and currently uses `main` as its default branch. Its Git history records incremental development commits and merged feature pull requests. Only `v1.0-b10` is currently listed as a published GitHub Release; no other version numbers are inferred from commit history.
 
 The Android APK workflow runs on pushes to `main`, version-tag pushes matching `v*`, pull requests targeting `main`, and manual dispatch. It runs unit tests, builds and validates a debug APK, and uploads a 30-day workflow artifact. Tag pushes and eligible manual runs can publish a GitHub Release.
+
+## Frequently asked questions
+
+### Is Lumina an offline music player?
+
+Yes. Lumina is designed to play music files stored locally on your Android device. Online music streaming is not currently listed as a supported feature.
+
+### Which Android versions does Lumina support?
+
+The current app configuration sets Android 7.0 (API 24) as the minimum supported version. Device-specific behavior can vary.
+
+### Does Lumina include an audio visualizer and music widgets?
+
+The current `main` branch includes a real-time audio visualizer and Android home-screen music widgets. See [Highlights](#highlights) for implementation details and limitations.
+
+### Where can I download the Lumina Music Player APK?
+
+Download the currently published APK from the [latest Lumina GitHub Release](https://github.com/exexevil/Lumina-music-player-/releases/latest). Check the release notes and version before installing. The published APK is a debug build, not a Play Store release.
+
+### Is Lumina available on Google Play?
+
+This repository does not currently provide a Google Play listing. The official project source and published APK are available through this GitHub repository and its Releases page.
 
 ## License
 
