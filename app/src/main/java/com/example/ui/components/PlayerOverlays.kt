@@ -727,7 +727,8 @@ fun MiniPlayerBar(
     onToggleFavorite: () -> Unit,
     onDismiss: () -> Unit = {},
     settings: MiniPlayerSettings = MiniPlayerSettings(),
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    onPullUpDrag: ((dragY: Float, velocityY: Float, finished: Boolean, cancelled: Boolean) -> Unit)? = null
 ) {
     val song = snapshot.currentSong ?: return
     val tokens = LocalLuminaTheme.current
@@ -798,25 +799,50 @@ fun MiniPlayerBar(
                             var dragX = 0f
                             var dragY = 0f
                             val threshold = 56.dp.toPx()
+                            val velocityTracker = VelocityTracker()
                             detectDragGestures(
-                                onDragStart = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f },
+                                onDragStart = {
+                                    dragX = 0f
+                                    dragY = 0f
+                                    gestureOffsetX = 0f
+                                    gestureOffsetY = 0f
+                                    velocityTracker.resetTracking()
+                                },
                                 onDragEnd = {
-                                    when {
-                                        abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
-                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
-                                            else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
-                                        }
-                                        abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
-                                            if (dragX < 0f && settings.swipeLeftEnabled) onNext() else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
+                                    val velocityY = velocityTracker.calculateVelocity().y
+                                    if (dragY < 0f && settings.swipeUpEnabled && onPullUpDrag != null) {
+                                        onPullUpDrag(dragY, velocityY, true, false)
+                                    } else {
+                                        when {
+                                            abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
+                                                if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
+                                                else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
+                                            }
+                                            abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
+                                                if (dragX < 0f && settings.swipeLeftEnabled) onNext()
+                                                else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
+                                            }
                                         }
                                     }
                                     gestureOffsetX = 0f
                                     gestureOffsetY = 0f
                                 },
-                                onDragCancel = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f }
+                                onDragCancel = {
+                                    if (dragY < 0f && settings.swipeUpEnabled && onPullUpDrag != null) {
+                                        onPullUpDrag(dragY, 0f, true, true)
+                                    }
+                                    dragX = 0f
+                                    dragY = 0f
+                                    gestureOffsetX = 0f
+                                    gestureOffsetY = 0f
+                                }
                             ) { change, amount ->
                                 dragX += amount.x
                                 dragY += amount.y
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                if (dragY < 0f && settings.swipeUpEnabled && onPullUpDrag != null) {
+                                    onPullUpDrag(dragY, 0f, false, false)
+                                }
                                 gestureOffsetX = dragX
                                 gestureOffsetY = dragY
                                 change.consume()
