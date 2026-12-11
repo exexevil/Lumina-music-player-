@@ -842,9 +842,10 @@ fun MiniPlayerBar(
                         modifier = Modifier
                             .weight(1f)
                             .clip(RoundedCornerShape(8.dp))
+                            // Keep artist text readable over glass, transparent, gradient, and custom surfaces.
                             .background(
                                 (if (tokens.isDark) Color(0xFF10141D) else Color(0xFFF8FAFC))
-                                    .copy(alpha = 0.88f)
+                                    .copy(alpha = 0.94f)
                             )
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.Center
@@ -861,7 +862,10 @@ fun MiniPlayerBar(
                         if (settings.showArtist) {
                             Text(
                                 text = song.artist,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = settings.artistSizeSp.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = settings.artistSizeSp.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
                                 color = artistTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
