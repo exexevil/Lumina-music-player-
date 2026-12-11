@@ -519,7 +519,7 @@ private fun FeaturedHeroCard(
                     Text(
                         text = "TODAY'S MIX",
                         style = MaterialTheme.typography.labelSmall,
-                        color = tokens.accent
+                        color = Color.White.copy(alpha = 0.88f)
                     )
                     Spacer(Modifier.height(6.dp))
                     Text(
@@ -533,7 +533,7 @@ private fun FeaturedHeroCard(
                     Text(
                         text = if (songCount > 0) "$songCount local tracks ready" else "Tap to scan library",
                         style = MaterialTheme.typography.bodySmall,
-                        color = Color(0xFFD6CFF2)
+                        color = Color.White.copy(alpha = 0.78f)
                     )
                     Spacer(Modifier.height(14.dp))
                     Surface(
@@ -548,14 +548,14 @@ private fun FeaturedHeroCard(
                             Icon(
                                 imageVector = Icons.Rounded.PlayArrow,
                                 contentDescription = null,
-                                tint = Color(0xFF0E081A),
+                                tint = tokens.onAccent,
                                 modifier = Modifier.size(18.dp)
                             )
                             Spacer(Modifier.width(6.dp))
                             Text(
                                 text = "Start Listening",
                                 style = MaterialTheme.typography.labelLarge,
-                                color = Color(0xFF0E081A)
+                                color = tokens.onAccent
                             )
                         }
                     }

@@ -485,7 +485,7 @@ fun NowPlayingScreen(
                     Icon(
                         imageVector = if (snapshot.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         contentDescription = if (snapshot.isPlaying) "Pause" else "Play",
-                        tint = if (tokens.isDark) Color(0xFF0E081A) else Color.White,
+                        tint = tokens.onAccent,
                         modifier = Modifier.size(36.dp)
                     )
                 }
@@ -559,7 +559,7 @@ fun NowPlayingScreen(
     if (showQueueSheet) {
         ModalBottomSheet(
             onDismissRequest = { showQueueSheet = false },
-            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            containerColor = if (tokens.isDark) tokens.bgMid.copy(alpha = 0.95f) else Color(0xFAFFFFFF),
             contentColor = tokens.textPrimary,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
@@ -613,7 +613,7 @@ fun NowPlayingScreen(
     if (showSpeedSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSpeedSheet = false },
-            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            containerColor = if (tokens.isDark) tokens.bgMid.copy(alpha = 0.95f) else Color(0xFAFFFFFF),
             contentColor = tokens.textPrimary,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
@@ -641,7 +641,7 @@ fun NowPlayingScreen(
     if (showSleepSheet) {
         ModalBottomSheet(
             onDismissRequest = { showSleepSheet = false },
-            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            containerColor = if (tokens.isDark) tokens.bgMid.copy(alpha = 0.95f) else Color(0xFAFFFFFF),
             contentColor = tokens.textPrimary,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {
@@ -668,7 +668,7 @@ fun NowPlayingScreen(
         val eqPresets = listOf("Normal", "Bass", "Dance", "Jazz", "Pop", "Rock")
         ModalBottomSheet(
             onDismissRequest = { showEqSheet = false },
-            containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+            containerColor = if (tokens.isDark) tokens.bgMid.copy(alpha = 0.95f) else Color(0xFAFFFFFF),
             contentColor = tokens.textPrimary,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
         ) {

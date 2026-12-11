@@ -118,7 +118,7 @@ fun SongCollectionDetailScreen(
                                     onClick = { if (songs.isNotEmpty()) onPlaySongs(songs, 0) },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = tokens.accent,
-                                        contentColor = if (tokens.isDark) Color(0xFF0E081A) else Color.White
+                                        contentColor = tokens.onAccent
                                     )
                                 ) {
                                     Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))

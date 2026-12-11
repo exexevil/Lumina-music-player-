@@ -1,16 +1,19 @@
 package com.example.ui.components
 
+import android.os.Build
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,6 +30,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -71,12 +75,17 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
@@ -84,19 +93,35 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.model.PlayerSnapshot
 import com.example.model.Song
+import com.example.theme.NavActiveIconStyle
+import com.example.theme.NavBarBackgroundStyle
+import com.example.theme.NavBarPosition
+import com.example.theme.NavBarStyle
+import com.example.theme.NavigationConfig
+import com.example.theme.ThemePreset
 import com.example.ui.theme.LocalLuminaTheme
 import com.example.viewmodel.PlaylistWithSongs
+import kotlinx.coroutines.launch
 import java.util.Locale
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 enum class TopTab(
     val label: String,
@@ -114,246 +139,518 @@ enum class TopTab(
 fun FloatingGlassBottomBar(
     selectedTab: TopTab,
     onSelectTab: (TopTab) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    navConfig: NavigationConfig = NavigationConfig(),
+    respectSystemInsets: Boolean = true
 ) {
     val tokens = LocalLuminaTheme.current
     val reduced = tokens.config.reducedAnimations || tokens.config.animationIntensity < 0.05f
-    val capsuleShape = RoundedCornerShape(34.dp)
+    val isFloating = navConfig.style == NavBarStyle.FLOATING
+    val radiusDp = navConfig.cornerRadiusDp.coerceIn(0f, 36f)
+    val barShape = if (isFloating) {
+        RoundedCornerShape(radiusDp.dp)
+    } else if (navConfig.position == NavBarPosition.BOTTOM) {
+        RoundedCornerShape(
+            topStart = radiusDp.coerceAtMost(28f).dp,
+            topEnd = radiusDp.coerceAtMost(28f).dp
+        )
+    } else {
+        RoundedCornerShape(
+            bottomStart = radiusDp.coerceAtMost(28f).dp,
+            bottomEnd = radiusDp.coerceAtMost(28f).dp
+        )
+    }
+
+    val barAlpha = navConfig.transparency.coerceIn(0.12f, 0.95f)
+    val reflection = navConfig.reflectionIntensity.coerceIn(0f, 1f)
+    val isWhiteGlass = tokens.config.preset == ThemePreset.WHITE_LIQUID_GLASS ||
+        navConfig.backgroundStyle == NavBarBackgroundStyle.PURE_WHITE_GLASS
+
+    val containerColor = when (navConfig.backgroundStyle) {
+        NavBarBackgroundStyle.PURE_WHITE_GLASS -> Color.White.copy(alpha = (barAlpha + 0.10f).coerceAtMost(0.95f))
+        NavBarBackgroundStyle.SMOKED_DARK -> Color(0xFF0E1018).copy(alpha = barAlpha)
+        NavBarBackgroundStyle.ACCENT_TINT -> lerp(
+            if (tokens.isDark) Color(0xFF141126) else Color.White,
+            tokens.accent,
+            0.22f
+        ).copy(alpha = barAlpha)
+        NavBarBackgroundStyle.CRYSTAL_CLEAR -> (if (tokens.isDark) Color(0xFF161628) else Color.White)
+            .copy(alpha = (barAlpha * 0.44f).coerceAtLeast(0.14f))
+        NavBarBackgroundStyle.ADAPTIVE_FROST -> if (tokens.isDark) {
+            tokens.bgMid.copy(alpha = barAlpha)
+        } else {
+            Color.White.copy(alpha = (barAlpha + 0.08f).coerceAtMost(0.94f))
+        }
+    }
+
+    val isBarVisuallyDark = when (navConfig.backgroundStyle) {
+        NavBarBackgroundStyle.PURE_WHITE_GLASS -> false
+        NavBarBackgroundStyle.SMOKED_DARK -> true
+        else -> tokens.isDark
+    }
+
+    val borderBrush = Brush.linearGradient(
+        listOf(
+            Color.White.copy(alpha = (if (isBarVisuallyDark) 0.25f else 0.72f) + reflection * 0.25f),
+            tokens.accent.copy(alpha = 0.28f + reflection * 0.35f),
+            tokens.secondaryAccent.copy(alpha = 0.20f + reflection * 0.28f),
+            Color.White.copy(alpha = if (isBarVisuallyDark) 0.14f else 0.55f)
+        )
+    )
+
+    val insetMod = if (!respectSystemInsets) {
+        Modifier
+    } else if (navConfig.position == NavBarPosition.TOP) {
+        Modifier.statusBarsPadding()
+    } else {
+        Modifier.navigationBarsPadding()
+    }
+
+    val outerPaddingMod = if (isFloating) {
+        Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+    } else {
+        Modifier
+    }
+
+    val barHeight = navConfig.heightDp.coerceIn(54f, 86f).dp
+    val showLabels = navConfig.activeIconStyle != NavActiveIconStyle.ICON_ONLY
 
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 18.dp, vertical = 10.dp),
+            .then(insetMod)
+            .then(outerPaddingMod),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
                 .shadow(
-                    elevation = if (tokens.isDark) 18.dp else 14.dp,
-                    shape = capsuleShape,
-                    ambientColor = tokens.glowColor.copy(alpha = 0.35f),
-                    spotColor = tokens.glowColor.copy(alpha = 0.45f)
-                ),
-            shape = capsuleShape,
-            color = if (tokens.isDark) Color(0xCF141028) else Color(0xEBFFFFFF),
-            border = BorderStroke(
-                1.15.dp,
-                Brush.linearGradient(
-                    listOf(
-                        Color.White.copy(alpha = if (tokens.isDark) 0.42f else 0.95f),
-                        tokens.accent.copy(alpha = 0.55f),
-                        tokens.secondaryAccent.copy(alpha = 0.48f),
-                        Color.White.copy(alpha = if (tokens.isDark) 0.16f else 0.65f)
-                    )
-                )
-            )
-        ) {
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(
-                        Brush.verticalGradient(
-                            listOf(
-                                Color.White.copy(alpha = if (tokens.isDark) 0.09f else 0.42f),
-                                Color.Transparent
-                            )
-                        )
-                    )
-                    .drawBehind {
-                        drawLine(
-                            brush = Brush.horizontalGradient(
-                                listOf(
-                                    Color.Transparent,
-                                    Color.White.copy(alpha = if (tokens.isDark) 0.32f else 0.85f),
-                                    Color.Transparent
-                                )
-                            ),
-                            start = Offset(size.width * 0.12f, 1.dp.toPx()),
-                            end = Offset(size.width * 0.88f, 1.dp.toPx()),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                    }
-                    .padding(horizontal = 6.dp, vertical = 6.dp)
-            ) {
-                val tabCount = TopTab.entries.size
-                val slotWidth = maxWidth / tabCount
-                val targetOffset = slotWidth * selectedTab.ordinal
-                val indicatorOffset by animateDpAsState(
-                    targetValue = targetOffset,
-                    animationSpec = if (reduced) {
-                        snap()
-                    } else {
-                        spring(
-                            dampingRatio = 0.72f,
-                            stiffness = 340f
-                        )
+                    elevation = when {
+                        !isFloating -> 10.dp
+                        isWhiteGlass -> 14.dp
+                        tokens.isDark -> 18.dp
+                        else -> 12.dp
                     },
-                    label = "liquid_nav_offset"
-                )
-
-                // Liquid droplet stretch during horizontal travel
-                val travelRatio = if (slotWidth.value > 0f) {
-                    (abs((indicatorOffset - targetOffset).value) / slotWidth.value).coerceIn(0f, 1f)
-                } else 0f
-                val pillWidth = slotWidth * (1f + travelRatio * 0.22f)
-                val pillOffset = (indicatorOffset - (pillWidth - slotWidth) / 2f)
-                    .coerceIn(0.dp, (maxWidth - pillWidth).coerceAtLeast(0.dp))
-
-                // Sliding Liquid Glass Capsule Indicator
+                    shape = barShape,
+                    ambientColor = if (isWhiteGlass && !tokens.isDark) {
+                        Color(0xFF64748B).copy(alpha = 0.26f)
+                    } else {
+                        tokens.glowColor.copy(alpha = 0.32f)
+                    },
+                    spotColor = if (isWhiteGlass && !tokens.isDark) {
+                        Color(0xFF475569).copy(alpha = 0.28f)
+                    } else {
+                        tokens.glowColor.copy(alpha = 0.42f)
+                    }
+                ),
+            shape = barShape,
+            color = containerColor,
+            border = BorderStroke((0.85f + reflection * 0.5f).dp, borderBrush)
+        ) {
+            Box(modifier = Modifier.fillMaxWidth()) {
+                // Native Blur / Frosted Refraction Backdrop Layer (behind foreground icons so labels stay sharp)
                 Box(
                     modifier = Modifier
-                        .offset(x = pillOffset)
-                        .width(pillWidth)
-                        .height(58.dp)
+                        .matchParentSize()
                         .then(
-                            if (tokens.config.glowIntensity > 0.12f) {
-                                Modifier.shadow(
-                                    elevation = (10 * tokens.config.glowIntensity).dp,
-                                    shape = RoundedCornerShape(28.dp),
-                                    ambientColor = tokens.glowColor,
-                                    spotColor = tokens.glowColor
-                                )
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && navConfig.blurIntensity > 0.05f) {
+                                Modifier.blur((navConfig.blurIntensity * 16f).dp)
                             } else Modifier
                         )
-                        .clip(RoundedCornerShape(28.dp))
                         .background(
                             Brush.linearGradient(
-                                listOf(
-                                    tokens.accent.copy(alpha = if (tokens.isDark) 0.36f else 0.22f),
-                                    tokens.secondaryAccent.copy(alpha = if (tokens.isDark) 0.24f else 0.16f)
+                                colors = listOf(
+                                    Color.White.copy(alpha = (if (isBarVisuallyDark) 0.08f else 0.48f) * (0.4f + reflection * 0.6f)),
+                                    tokens.accent.copy(alpha = 0.05f + navConfig.blurIntensity * 0.06f),
+                                    Color.Transparent
                                 )
                             )
                         )
-                        .drawBehind {
-                            drawLine(
-                                brush = Brush.horizontalGradient(
-                                    listOf(
-                                        Color.Transparent,
-                                        Color.White.copy(alpha = if (tokens.isDark) 0.45f else 0.90f),
-                                        Color.Transparent
-                                    )
-                                ),
-                                start = Offset(size.width * 0.16f, 1.5.dp.toPx()),
-                                end = Offset(size.width * 0.84f, 1.5.dp.toPx()),
-                                strokeWidth = 1.2.dp.toPx()
-                            )
-                        }
-                ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        shape = RoundedCornerShape(28.dp),
-                        color = Color.Transparent,
-                        border = BorderStroke(
-                            1.dp,
-                            Brush.linearGradient(
-                                listOf(
-                                    Color.White.copy(alpha = if (tokens.isDark) 0.45f else 0.85f),
-                                    tokens.accent.copy(alpha = 0.72f),
-                                    tokens.secondaryAccent.copy(alpha = 0.50f)
-                                )
-                            )
-                        )
-                    ) {}
-                }
+                )
 
-                // Navigation Tabs Row
-                Row(
+                // Specular top edge reflection hairline
+                Box(
+                    modifier = Modifier
+                        .matchParentSize()
+                        .drawBehind {
+                            if (reflection > 0.03f) {
+                                drawLine(
+                                    brush = Brush.horizontalGradient(
+                                        listOf(
+                                            Color.Transparent,
+                                            Color.White.copy(alpha = (if (isBarVisuallyDark) 0.42f else 0.95f) * reflection),
+                                            Color.Transparent
+                                        )
+                                    ),
+                                    start = Offset(size.width * 0.10f, 1.dp.toPx()),
+                                    end = Offset(size.width * 0.90f, 1.dp.toPx()),
+                                    strokeWidth = (1.1f * reflection).coerceAtLeast(0.6f).dp.toPx()
+                                )
+                            }
+                        }
+                )
+
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(58.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                        .padding(horizontal = 6.dp, vertical = 5.dp)
                 ) {
-                    TopTab.entries.forEach { tab ->
-                        val selected = tab == selectedTab
-                        val interactionSource = remember { MutableInteractionSource() }
-                        val pressScale = rememberLiquidPressScale(interactionSource, pressedScale = 0.93f)
+                    val tabCount = TopTab.entries.size
+                    val slotWidth = maxWidth / tabCount
+                    val density = LocalDensity.current
+                    val slotWidthPx = with(density) { slotWidth.toPx() }
+                    val scope = rememberCoroutineScope()
 
-                        val iconScale by animateFloatAsState(
-                            targetValue = if (selected && !reduced) 1.09f else 0.96f,
-                            animationSpec = if (reduced) snap() else spring(
-                                dampingRatio = 0.65f,
-                                stiffness = Spring.StiffnessMediumLow
-                            ),
-                            label = "nav_icon_scale"
-                        )
-                        val contentColor by animateColorAsState(
-                            targetValue = if (selected) {
-                                if (tokens.isDark) Color.White else tokens.accent
+                    val currentSelectedTab = rememberUpdatedState(selectedTab)
+                    val currentOnSelectTab = rememberUpdatedState(onSelectTab)
+                    val currentSpeed = rememberUpdatedState(navConfig.animationSpeed.coerceIn(0.4f, 2.0f))
+
+                    val slotFloat = remember { Animatable(selectedTab.ordinal.toFloat()) }
+                    var isDragging by remember { mutableStateOf(false) }
+                    var dragVelocitySlots by remember { mutableFloatStateOf(0f) }
+
+                    LaunchedEffect(selectedTab, isDragging, navConfig.animationSpeed, reduced) {
+                        if (!isDragging) {
+                            val target = selectedTab.ordinal.toFloat()
+                            if (reduced) {
+                                slotFloat.snapTo(target)
                             } else {
-                                tokens.textSecondary
+                                slotFloat.animateTo(
+                                    targetValue = target,
+                                    animationSpec = spring(
+                                        dampingRatio = 0.68f,
+                                        stiffness = 340f * currentSpeed.value
+                                    )
+                                )
+                            }
+                        }
+                    }
+
+                    val rawVel = if (isDragging) dragVelocitySlots else slotFloat.velocity
+                    val targetStretch = if (reduced) 0f else (abs(rawVel) * 0.045f).coerceIn(0f, 0.40f)
+                    val stretch by animateFloatAsState(
+                        targetValue = targetStretch,
+                        animationSpec = if (reduced) snap() else spring(dampingRatio = 0.72f, stiffness = 460f),
+                        label = "liquid_droplet_stretch"
+                    )
+
+                    val edgeCompress = when {
+                        slotFloat.value < 0f -> (-slotFloat.value * 0.65f)
+                        slotFloat.value > tabCount - 1 -> ((slotFloat.value - (tabCount - 1)) * 0.65f)
+                        else -> 0f
+                    }.coerceIn(0f, 0.18f)
+
+                    val liftScale by animateFloatAsState(
+                        targetValue = if (isDragging && !reduced) 1.045f else 1f,
+                        animationSpec = if (reduced) snap() else spring(dampingRatio = 0.65f, stiffness = 420f),
+                        label = "liquid_droplet_lift"
+                    )
+
+                    val indScale = navConfig.indicatorScale.coerceIn(0.72f, 1.18f)
+                    val basePillWidth = slotWidth * (0.94f * indScale).coerceIn(0.66f, 1.14f)
+                    val pillWidth = (basePillWidth * (1f + stretch - edgeCompress)).coerceAtLeast(36.dp)
+                    val innerTrackHeight = barHeight - 10.dp
+                    val pillHeight = (innerTrackHeight * indScale.coerceIn(0.78f, 1.06f) *
+                        (1f - stretch * 0.15f + edgeCompress * 0.10f) * liftScale)
+                        .coerceIn(38.dp, innerTrackHeight + 4.dp)
+
+                    val centerOffset = slotWidth * (slotFloat.value + 0.5f)
+                    val pillOffsetX = (centerOffset - pillWidth / 2f).coerceIn(
+                        minimumValue = -(slotWidth * 0.08f),
+                        maximumValue = (maxWidth - pillWidth + slotWidth * 0.08f).coerceAtLeast(0.dp)
+                    )
+                    val dropletCorner = (pillHeight / 2f).coerceAtMost((radiusDp * 0.85f).coerceAtLeast(14f).dp)
+                    val dropletShape = RoundedCornerShape(dropletCorner)
+
+                    // Unified Finger-Following Gesture & Tap Layer
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(innerTrackHeight)
+                            .pointerInput(slotWidthPx, tabCount) {
+                                awaitEachGesture {
+                                    val down = awaitFirstDown(requireUnconsumed = false)
+                                    val velocityTracker = VelocityTracker()
+                                    velocityTracker.addPosition(down.uptimeMillis, down.position)
+                                    val startPos = down.position
+                                    var dragging = false
+                                    val touchSlop = viewConfiguration.touchSlop * 0.4f
+
+                                    fun slotAtFinger(x: Float): Float {
+                                        if (slotWidthPx <= 1f) return 0f
+                                        val raw = (x / slotWidthPx) - 0.5f
+                                        return when {
+                                            raw < 0f -> raw * 0.36f
+                                            raw > tabCount - 1 -> (tabCount - 1) + (raw - (tabCount - 1)) * 0.36f
+                                            else -> raw
+                                        }.coerceIn(-0.18f, (tabCount - 1) + 0.18f)
+                                    }
+
+                                    try {
+                                        while (true) {
+                                            val event = awaitPointerEvent()
+                                            val change = event.changes.firstOrNull { it.id == down.id }
+                                                ?: event.changes.firstOrNull()
+                                                ?: break
+
+                                            if (!change.pressed) {
+                                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                                if (dragging) {
+                                                    val vxPx = velocityTracker.calculateVelocity().x
+                                                    val vxSlots = if (slotWidthPx > 1f) (vxPx / slotWidthPx).coerceIn(-14f, 14f) else 0f
+                                                    val projected = (slotFloat.value + vxSlots * 0.085f)
+                                                        .coerceIn(0f, (tabCount - 1).toFloat())
+                                                    val targetIndex = projected.roundToInt().coerceIn(0, tabCount - 1)
+                                                    val targetTab = TopTab.entries[targetIndex]
+
+                                                    isDragging = false
+                                                    dragVelocitySlots = 0f
+
+                                                    scope.launch {
+                                                        slotFloat.animateTo(
+                                                            targetValue = targetIndex.toFloat(),
+                                                            animationSpec = if (reduced) snap() else spring(
+                                                                dampingRatio = 0.65f,
+                                                                stiffness = 360f * currentSpeed.value
+                                                            ),
+                                                            initialVelocity = vxSlots
+                                                        )
+                                                    }
+                                                    if (targetTab != currentSelectedTab.value) {
+                                                        currentOnSelectTab.value(targetTab)
+                                                    }
+                                                } else if (slotWidthPx > 1f) {
+                                                    val tappedIdx = (change.position.x / slotWidthPx)
+                                                        .toInt()
+                                                        .coerceIn(0, tabCount - 1)
+                                                    val targetTab = TopTab.entries[tappedIdx]
+                                                    currentOnSelectTab.value(targetTab)
+                                                }
+                                                break
+                                            }
+
+                                            val dx = change.position.x - startPos.x
+                                            val dy = change.position.y - startPos.y
+                                            if (!dragging && abs(dx) > touchSlop && abs(dx) >= abs(dy) * 0.65f) {
+                                                dragging = true
+                                                isDragging = true
+                                            }
+
+                                            if (dragging) {
+                                                change.consume()
+                                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                                val targetSlot = slotAtFinger(change.position.x)
+                                                val vxPx = velocityTracker.calculateVelocity().x
+                                                dragVelocitySlots = if (slotWidthPx > 1f) (vxPx / slotWidthPx).coerceIn(-16f, 16f) else 0f
+
+                                                val diff = targetSlot - slotFloat.value
+                                                val nextSlot = if (abs(diff) > 0.25f) {
+                                                    slotFloat.value + diff * 0.45f
+                                                } else {
+                                                    targetSlot
+                                                }
+                                                scope.launch {
+                                                    slotFloat.snapTo(nextSlot)
+                                                }
+                                            }
+                                        }
+                                    } finally {
+                                        isDragging = false
+                                        dragVelocitySlots = 0f
+                                    }
+                                }
                             },
-                            animationSpec = tween(180),
-                            label = "nav_content_color"
+                        contentAlignment = Alignment.CenterStart
+                    ) {
+                        // Physical Finger-Following Liquid Glass Droplet Indicator
+                        val dropletFillBrush = when {
+                            navConfig.activeIconStyle == NavActiveIconStyle.SOLID_BADGE -> Brush.linearGradient(
+                                listOf(tokens.accent, lerp(tokens.accent, tokens.secondaryAccent, 0.35f))
+                            )
+                            isWhiteGlass && !isBarVisuallyDark -> Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.96f),
+                                    Color(0xFFF1F5F9).copy(alpha = 0.88f)
+                                )
+                            )
+                            isBarVisuallyDark -> Brush.linearGradient(
+                                listOf(
+                                    tokens.accent.copy(alpha = 0.34f),
+                                    tokens.secondaryAccent.copy(alpha = 0.22f)
+                                )
+                            )
+                            else -> Brush.linearGradient(
+                                listOf(
+                                    Color.White.copy(alpha = 0.88f),
+                                    tokens.accent.copy(alpha = 0.18f)
+                                )
+                            )
+                        }
+
+                        val dropletBorderBrush = Brush.linearGradient(
+                            listOf(
+                                Color.White.copy(alpha = (if (isBarVisuallyDark) 0.45f else 0.98f) * (0.4f + reflection * 0.6f)),
+                                if (navConfig.activeIconStyle == NavActiveIconStyle.NEON_RING) {
+                                    tokens.accent
+                                } else {
+                                    tokens.accent.copy(alpha = if (isWhiteGlass && !isBarVisuallyDark) 0.24f else 0.72f)
+                                },
+                                tokens.secondaryAccent.copy(alpha = 0.42f * reflection)
+                            )
                         )
 
-                        Column(
+                        Box(
                             modifier = Modifier
-                                .width(slotWidth)
-                                .fillMaxHeight()
-                                .testTag(tab.tag)
-                                .graphicsLayer {
-                                    scaleX = pressScale
-                                    scaleY = pressScale
-                                }
-                                .clip(RoundedCornerShape(28.dp))
-                                .clickable(
-                                    interactionSource = interactionSource,
-                                    indication = ripple(bounded = true, color = tokens.accent),
-                                    role = Role.Tab,
-                                    onClick = { onSelectTab(tab) }
-                                ),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box(
-                                contentAlignment = Alignment.Center,
-                                modifier = Modifier
-                                    .graphicsLayer {
-                                        scaleX = iconScale
-                                        scaleY = iconScale
-                                    }
-                                    .then(
-                                        if (selected && tokens.config.glowIntensity > 0.1f) {
-                                            Modifier.drawBehind {
-                                                drawCircle(
-                                                    brush = Brush.radialGradient(
-                                                        listOf(
-                                                            tokens.accent.copy(alpha = 0.34f * tokens.config.glowIntensity),
-                                                            Color.Transparent
-                                                        )
-                                                    ),
-                                                    radius = size.maxDimension * 0.9f
-                                                )
+                                .offset(x = pillOffsetX)
+                                .width(pillWidth)
+                                .height(pillHeight)
+                                .then(
+                                    if (reflection > 0.10f || tokens.config.glowIntensity > 0.10f) {
+                                        Modifier.shadow(
+                                            elevation = if (isWhiteGlass && !isBarVisuallyDark) {
+                                                (8 * (0.4f + reflection * 0.6f)).dp
+                                            } else {
+                                                (10 * tokens.config.glowIntensity.coerceAtLeast(reflection)).dp
+                                            },
+                                            shape = dropletShape,
+                                            ambientColor = if (isWhiteGlass && !isBarVisuallyDark) {
+                                                Color(0xFF64748B).copy(alpha = 0.28f)
+                                            } else {
+                                                tokens.glowColor
+                                            },
+                                            spotColor = if (isWhiteGlass && !isBarVisuallyDark) {
+                                                Color(0xFF475569).copy(alpha = 0.30f)
+                                            } else {
+                                                tokens.glowColor
                                             }
-                                        } else Modifier
-                                    )
-                            ) {
-                                Crossfade(
-                                    targetState = selected,
-                                    animationSpec = tween(160),
-                                    label = "nav_icon_morph"
-                                ) { active ->
-                                    Icon(
-                                        imageVector = if (active) tab.activeIcon else tab.inactiveIcon,
-                                        contentDescription = tab.label,
-                                        tint = contentColor,
-                                        modifier = Modifier.size(22.dp)
-                                    )
+                                        )
+                                    } else Modifier
+                                )
+                                .clip(dropletShape)
+                                .background(dropletFillBrush)
+                                .border(
+                                    width = if (navConfig.activeIconStyle == NavActiveIconStyle.NEON_RING) 1.6.dp else 1.dp,
+                                    brush = dropletBorderBrush,
+                                    shape = dropletShape
+                                )
+                                .drawBehind {
+                                    if (reflection > 0.04f) {
+                                        // Top specular crescent inside the liquid droplet
+                                        drawLine(
+                                            brush = Brush.horizontalGradient(
+                                                listOf(
+                                                    Color.Transparent,
+                                                    Color.White.copy(alpha = (if (isBarVisuallyDark) 0.55f else 0.98f) * reflection),
+                                                    Color.Transparent
+                                                )
+                                            ),
+                                            start = Offset(size.width * 0.16f, 2.dp.toPx()),
+                                            end = Offset(size.width * 0.84f, 2.dp.toPx()),
+                                            strokeWidth = (1.3f * reflection).coerceAtLeast(0.7f).dp.toPx()
+                                        )
+                                    }
+                                }
+                        )
+
+                        // Navigation Slots Row with Continuous Proximity Lens Magnification
+                        Row(
+                            modifier = Modifier.fillMaxSize(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TopTab.entries.forEachIndexed { index, tab ->
+                                val selected = tab == selectedTab
+                                val proximity = (1f - abs(slotFloat.value - index)).coerceIn(0f, 1f)
+                                val activeContentColor = when {
+                                    navConfig.activeIconStyle == NavActiveIconStyle.SOLID_BADGE -> tokens.onAccent
+                                    isWhiteGlass && !isBarVisuallyDark -> Color(0xFF0F172A)
+                                    isBarVisuallyDark -> Color.White
+                                    else -> tokens.accent
+                                }
+                                val inactiveContentColor = if (isBarVisuallyDark) {
+                                    Color(0xFFB8C0D8)
+                                } else {
+                                    Color(0xFF64748B)
+                                }
+                                val blendedColor = lerp(inactiveContentColor, activeContentColor, proximity)
+                                val lensScale = if (reduced) 1f else (0.95f + proximity * 0.17f)
+                                val isActiveIcon = proximity > 0.52f
+
+                                Column(
+                                    modifier = Modifier
+                                        .width(slotWidth)
+                                        .fillMaxHeight()
+                                        .testTag(tab.tag)
+                                        .semantics {
+                                            role = Role.Tab
+                                            this.selected = selected
+                                            onClick(label = tab.label) {
+                                                onSelectTab(tab)
+                                                true
+                                            }
+                                        },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
+                                ) {
+                                    Box(
+                                        contentAlignment = Alignment.Center,
+                                        modifier = Modifier
+                                            .graphicsLayer {
+                                                scaleX = lensScale
+                                                scaleY = lensScale
+                                            }
+                                            .then(
+                                                if (proximity > 0.15f &&
+                                                    (navConfig.activeIconStyle == NavActiveIconStyle.FILLED_GLOW ||
+                                                        navConfig.activeIconStyle == NavActiveIconStyle.NEON_RING) &&
+                                                    reflection > 0.08f
+                                                ) {
+                                                    Modifier.drawBehind {
+                                                        drawCircle(
+                                                            brush = Brush.radialGradient(
+                                                                listOf(
+                                                                    (if (isWhiteGlass && !isBarVisuallyDark) {
+                                                                        Color(0xFF94A3B8)
+                                                                    } else {
+                                                                        tokens.accent
+                                                                    }).copy(alpha = 0.28f * proximity * reflection),
+                                                                    Color.Transparent
+                                                                )
+                                                            ),
+                                                            radius = size.maxDimension * 0.95f
+                                                        )
+                                                    }
+                                                } else Modifier
+                                            )
+                                    ) {
+                                        Crossfade(
+                                            targetState = isActiveIcon,
+                                            animationSpec = tween(140),
+                                            label = "nav_icon_morph"
+                                        ) { active ->
+                                            Icon(
+                                                imageVector = if (active) tab.activeIcon else tab.inactiveIcon,
+                                                contentDescription = tab.label,
+                                                tint = blendedColor,
+                                                modifier = Modifier.size(navConfig.iconSizeDp.coerceIn(18f, 30f).dp)
+                                            )
+                                        }
+                                    }
+                                    if (showLabels) {
+                                        Spacer(Modifier.height(2.dp))
+                                        Text(
+                                            text = tab.label,
+                                            style = MaterialTheme.typography.labelSmall.copy(
+                                                fontSize = 10.5.sp,
+                                                fontWeight = if (isActiveIcon) FontWeight.Bold else FontWeight.Medium
+                                            ),
+                                            color = blendedColor,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
                                 }
                             }
-                            Spacer(Modifier.height(2.dp))
-                            Text(
-                                text = tab.label,
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontSize = 10.5.sp,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium
-                                ),
-                                color = contentColor,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
                         }
                     }
                 }
@@ -378,7 +675,7 @@ fun LuminaNavigationRail(
                 strokeWidth = 1.dp.toPx()
             )
         },
-        containerColor = if (tokens.isDark) Color(0xCC130F24) else Color(0xE8FFFFFF),
+        containerColor = if (tokens.isDark) tokens.bgMid.copy(alpha = 0.84f) else Color.White.copy(alpha = 0.92f),
         contentColor = tokens.textPrimary
     ) {
         Spacer(Modifier.height(16.dp))
@@ -504,7 +801,7 @@ fun MiniPlayerBar(
                         Icon(
                             imageVector = if (snapshot.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (snapshot.isPlaying) "Pause" else "Play",
-                            tint = if (tokens.isDark) Color(0xFF0E081A) else Color.White,
+                            tint = tokens.onAccent,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -654,7 +951,7 @@ fun StoragePermissionCard(
                 onClick = onRequestClick,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = tokens.accent,
-                    contentColor = if (tokens.isDark) Color(0xFF0E081A) else Color.White
+                    contentColor = tokens.onAccent
                 ),
                 shape = RoundedCornerShape(14.dp)
             ) {
@@ -685,7 +982,7 @@ fun SongActionSheet(
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = if (tokens.isDark) Color(0xEE16102A) else Color(0xF6F6F4FF),
+        containerColor = if (tokens.isDark) tokens.bgMid.copy(alpha = 0.95f) else Color(0xFAFFFFFF),
         contentColor = tokens.textPrimary,
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
     ) {
@@ -756,7 +1053,7 @@ fun SongActionSheet(
         var name by remember { mutableStateOf("") }
         AlertDialog(
             onDismissRequest = { showNewPlaylistDialog = false },
-            containerColor = if (tokens.isDark) Color(0xFF191330) else Color(0xFFF8F6FF),
+            containerColor = if (tokens.isDark) tokens.bgMid else Color.White,
             title = { Text("Create Playlist") },
             text = {
                 OutlinedTextField(
@@ -823,7 +1120,7 @@ fun SongDetailsDialog(
     val tokens = LocalLuminaTheme.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        containerColor = if (tokens.isDark) Color(0xFF191330) else Color(0xFFF8F6FF),
+        containerColor = if (tokens.isDark) tokens.bgMid else Color.White,
         title = { Text("Track Metadata") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

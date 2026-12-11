@@ -81,22 +81,28 @@ class LuminaCoreTest {
     }
 
     @Test
-    fun `all 10 theme presets build valid tokens and support overrides`() {
-        assertEquals(10, ThemePreset.entries.size)
+    fun `all 8 liquid glass theme presets build valid tokens and support overrides`() {
+        assertEquals(8, ThemePreset.entries.size)
         ThemePreset.entries.forEach { preset ->
             val cfg = ThemeConfig(preset = preset, isDarkMode = preset.isDarkDefault)
             val tokens = buildLuminaTokens(cfg)
             assertEquals(preset.isDarkDefault, tokens.isDark)
         }
 
+        val whiteGlassTokens = buildLuminaTokens(
+            ThemeConfig(preset = ThemePreset.WHITE_LIQUID_GLASS, isDarkMode = false)
+        )
+        assertFalse(whiteGlassTokens.isDark)
+
         val custom = ThemeConfig(
-            preset = ThemePreset.ANIME_PURPLE,
+            preset = ThemePreset.CYBERPUNK,
+            isDarkMode = true,
             useCustomAccent = true,
-            customAccentArgb = 0xFF00E5FF,
+            customAccentArgb = 0xFF00F0FF,
             cornerRadiusDp = 18f
         )
         val customTokens = buildLuminaTokens(custom)
-        assertEquals(0xFF00E5FF.toInt(), customTokens.accent.value.toInt().let {
+        assertEquals(0xFF00F0FF.toInt(), customTokens.accent.value.toInt().let {
             android.graphics.Color.argb(
                 (customTokens.accent.alpha * 255).toInt(),
                 (customTokens.accent.red * 255).toInt(),
@@ -105,6 +111,38 @@ class LuminaCoreTest {
             )
         })
         assertEquals(18f, customTokens.cardRadiusDp)
+    }
+
+    @Test
+    fun `theme preferences repository persists theme and navigation customization`() = runTest {
+        val prefsRepo = com.example.theme.ThemePreferencesRepository(context)
+        val customNav = com.example.theme.NavigationConfig(
+            position = com.example.theme.NavBarPosition.TOP,
+            style = com.example.theme.NavBarStyle.ATTACHED,
+            transparency = 0.62f,
+            blurIntensity = 0.90f,
+            cornerRadiusDp = 18f,
+            heightDp = 72f,
+            indicatorScale = 1.12f,
+            animationSpeed = 1.4f,
+            reflectionIntensity = 0.85f,
+            iconSizeDp = 26f,
+            backgroundStyle = com.example.theme.NavBarBackgroundStyle.PURE_WHITE_GLASS,
+            activeIconStyle = com.example.theme.NavActiveIconStyle.NEON_RING,
+            isVisible = true
+        )
+        prefsRepo.updateNavigationConfig(customNav)
+        val loadedNav = prefsRepo.navigationConfigFlow.first()
+        assertEquals(com.example.theme.NavBarPosition.TOP, loadedNav.position)
+        assertEquals(com.example.theme.NavBarStyle.ATTACHED, loadedNav.style)
+        assertEquals(com.example.theme.NavBarBackgroundStyle.PURE_WHITE_GLASS, loadedNav.backgroundStyle)
+        assertEquals(com.example.theme.NavActiveIconStyle.NEON_RING, loadedNav.activeIconStyle)
+        assertEquals(72f, loadedNav.heightDp)
+
+        prefsRepo.selectThemePreset(ThemePreset.OCEAN_GLASS)
+        val loadedTheme = prefsRepo.themeConfigFlow.first()
+        assertEquals(ThemePreset.OCEAN_GLASS, loadedTheme.preset)
+        assertTrue(loadedTheme.isDarkMode)
     }
 
     @Test

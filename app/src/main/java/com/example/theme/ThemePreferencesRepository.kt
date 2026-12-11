@@ -27,6 +27,7 @@ val Context.luminaDataStore: DataStore<Preferences> by preferencesDataStore(name
 @Serializable
 data class LuminaBackupPayload(
     val themeConfig: ThemeConfig,
+    val navigationConfig: NavigationConfig = NavigationConfig(),
     val homeSections: List<HomeSectionConfig>,
     val profileName: String,
     val visualizerStyle: String,
@@ -61,6 +62,20 @@ class ThemePreferencesRepository(private val context: Context) {
         val CUSTOM_WALLPAPER_URI = stringPreferencesKey("custom_wallpaper_uri")
         val REDUCED_ANIMATIONS = booleanPreferencesKey("reduced_animations")
 
+        val NAV_POSITION = stringPreferencesKey("nav_position")
+        val NAV_STYLE = stringPreferencesKey("nav_style")
+        val NAV_TRANSPARENCY = floatPreferencesKey("nav_transparency")
+        val NAV_BLUR = floatPreferencesKey("nav_blur")
+        val NAV_CORNER_RADIUS = floatPreferencesKey("nav_corner_radius")
+        val NAV_HEIGHT = floatPreferencesKey("nav_height")
+        val NAV_INDICATOR_SCALE = floatPreferencesKey("nav_indicator_scale")
+        val NAV_ANIMATION_SPEED = floatPreferencesKey("nav_animation_speed")
+        val NAV_REFLECTION = floatPreferencesKey("nav_reflection")
+        val NAV_ICON_SIZE = floatPreferencesKey("nav_icon_size")
+        val NAV_BG_STYLE = stringPreferencesKey("nav_bg_style")
+        val NAV_ACTIVE_ICON_STYLE = stringPreferencesKey("nav_active_icon_style")
+        val NAV_VISIBLE = booleanPreferencesKey("nav_visible")
+
         val PROFILE_NAME = stringPreferencesKey("profile_name")
         val PROFILE_AVATAR_URI = stringPreferencesKey("profile_avatar_uri")
         val HOME_SECTIONS_JSON = stringPreferencesKey("home_sections_json")
@@ -91,9 +106,22 @@ class ThemePreferencesRepository(private val context: Context) {
 
     private val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
 
+    private fun parseThemePreset(name: String?): ThemePreset {
+        if (name == null) return ThemePreset.WHITE_LIQUID_GLASS
+        ThemePreset.entries.firstOrNull { it.name == name }?.let { return it }
+        return when (name) {
+            "MINIMAL_WHITE", "LIQUID_GLASS" -> ThemePreset.WHITE_LIQUID_GLASS
+            "NEON_CYBERPUNK" -> ThemePreset.CYBERPUNK
+            "MIDNIGHT_BLACK", "AMOLED_DARK" -> ThemePreset.MIDNIGHT_BLACK_GLASS
+            "OCEAN_BLUE" -> ThemePreset.OCEAN_GLASS
+            "ANIME_PURPLE" -> ThemePreset.AURORA_GLASS
+            "ROSE_PINK", "SUNSET_GLOW" -> ThemePreset.ROSE_GOLD_GLASS
+            else -> ThemePreset.WHITE_LIQUID_GLASS
+        }
+    }
+
     val themeConfigFlow: Flow<ThemeConfig> = context.luminaDataStore.data.map { prefs ->
-        val presetName = prefs[Keys.THEME_PRESET]
-        val preset = ThemePreset.entries.firstOrNull { it.name == presetName } ?: ThemePreset.ANIME_PURPLE
+        val preset = parseThemePreset(prefs[Keys.THEME_PRESET])
         ThemeConfig(
             preset = preset,
             useCustomAccent = prefs[Keys.USE_CUSTOM_ACCENT] ?: false,
@@ -109,6 +137,32 @@ class ThemePreferencesRepository(private val context: Context) {
             dynamicArtworkBackground = prefs[Keys.DYNAMIC_ART_BG] ?: true,
             customWallpaperUri = prefs[Keys.CUSTOM_WALLPAPER_URI],
             reducedAnimations = prefs[Keys.REDUCED_ANIMATIONS] ?: false
+        )
+    }
+
+    val navigationConfigFlow: Flow<NavigationConfig> = context.luminaDataStore.data.map { prefs ->
+        val pos = NavBarPosition.entries.firstOrNull { it.name == prefs[Keys.NAV_POSITION] }
+            ?: NavBarPosition.BOTTOM
+        val style = NavBarStyle.entries.firstOrNull { it.name == prefs[Keys.NAV_STYLE] }
+            ?: NavBarStyle.FLOATING
+        val bgStyle = NavBarBackgroundStyle.entries.firstOrNull { it.name == prefs[Keys.NAV_BG_STYLE] }
+            ?: NavBarBackgroundStyle.ADAPTIVE_FROST
+        val iconStyle = NavActiveIconStyle.entries.firstOrNull { it.name == prefs[Keys.NAV_ACTIVE_ICON_STYLE] }
+            ?: NavActiveIconStyle.FILLED_GLOW
+        NavigationConfig(
+            position = pos,
+            style = style,
+            transparency = (prefs[Keys.NAV_TRANSPARENCY] ?: 0.78f).coerceIn(0.12f, 0.95f),
+            blurIntensity = (prefs[Keys.NAV_BLUR] ?: 0.78f).coerceIn(0f, 1f),
+            cornerRadiusDp = (prefs[Keys.NAV_CORNER_RADIUS] ?: 32f).coerceIn(0f, 36f),
+            heightDp = (prefs[Keys.NAV_HEIGHT] ?: 64f).coerceIn(54f, 86f),
+            indicatorScale = (prefs[Keys.NAV_INDICATOR_SCALE] ?: 1.0f).coerceIn(0.72f, 1.18f),
+            animationSpeed = (prefs[Keys.NAV_ANIMATION_SPEED] ?: 1.0f).coerceIn(0.4f, 2.0f),
+            reflectionIntensity = (prefs[Keys.NAV_REFLECTION] ?: 0.75f).coerceIn(0f, 1f),
+            iconSizeDp = (prefs[Keys.NAV_ICON_SIZE] ?: 22f).coerceIn(18f, 30f),
+            backgroundStyle = bgStyle,
+            activeIconStyle = iconStyle,
+            isVisible = prefs[Keys.NAV_VISIBLE] ?: true
         )
     }
 
@@ -202,6 +256,24 @@ class ThemePreferencesRepository(private val context: Context) {
             prefs[Keys.DARK_MODE] = preset.isDarkDefault
             prefs[Keys.USE_CUSTOM_ACCENT] = false
             prefs[Keys.USE_CUSTOM_BG] = false
+        }
+    }
+
+    suspend fun updateNavigationConfig(config: NavigationConfig) {
+        context.luminaDataStore.edit { prefs ->
+            prefs[Keys.NAV_POSITION] = config.position.name
+            prefs[Keys.NAV_STYLE] = config.style.name
+            prefs[Keys.NAV_TRANSPARENCY] = config.transparency
+            prefs[Keys.NAV_BLUR] = config.blurIntensity
+            prefs[Keys.NAV_CORNER_RADIUS] = config.cornerRadiusDp
+            prefs[Keys.NAV_HEIGHT] = config.heightDp
+            prefs[Keys.NAV_INDICATOR_SCALE] = config.indicatorScale
+            prefs[Keys.NAV_ANIMATION_SPEED] = config.animationSpeed
+            prefs[Keys.NAV_REFLECTION] = config.reflectionIntensity
+            prefs[Keys.NAV_ICON_SIZE] = config.iconSizeDp
+            prefs[Keys.NAV_BG_STYLE] = config.backgroundStyle.name
+            prefs[Keys.NAV_ACTIVE_ICON_STYLE] = config.activeIconStyle.name
+            prefs[Keys.NAV_VISIBLE] = config.isVisible
         }
     }
 

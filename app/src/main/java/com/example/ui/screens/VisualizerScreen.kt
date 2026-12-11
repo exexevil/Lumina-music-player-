@@ -205,7 +205,7 @@ fun VisualizerScreen(
                             Icon(
                                 if (snapshot.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                 contentDescription = "Play/Pause",
-                                tint = if (tokens.isDark) Color(0xFF0E081A) else Color.White
+                                tint = tokens.onAccent
                             )
                         }
                     }

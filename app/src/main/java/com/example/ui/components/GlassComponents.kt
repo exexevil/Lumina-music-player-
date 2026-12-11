@@ -103,8 +103,7 @@ fun AmbientDynamicBackground(
 ) {
     val tokens = LocalLuminaTheme.current
     val config = tokens.config
-    val animate = !config.reducedAnimations && config.animationIntensity > 0.05f &&
-        config.preset != ThemePreset.AMOLED_DARK
+    val animate = !config.reducedAnimations && config.animationIntensity > 0.05f
 
     val drift = if (animate) {
         val transition = rememberInfiniteTransition(label = "ambient_orb_drift")
@@ -173,13 +172,19 @@ fun AmbientDynamicBackground(
         }
 
         // Liquid Aurora Orbs + Specular Light Sweep
-        if (config.glowIntensity > 0.02f && config.preset != ThemePreset.AMOLED_DARK) {
+        if (config.glowIntensity > 0.02f) {
             Box(
                 modifier = Modifier
                     .fillMaxSize()
                     .drawBehind {
-                        val glowAlpha = (0.17f + config.glowIntensity * 0.24f)
-                            .let { if (tokens.isDark) it else it * 0.62f }
+                        val presetFactor = when (config.preset) {
+                            ThemePreset.MIDNIGHT_BLACK_GLASS -> 0.42f
+                            ThemePreset.MINIMAL_FROST -> 0.30f
+                            ThemePreset.WHITE_LIQUID_GLASS -> 0.36f
+                            else -> 1f
+                        }
+                        val glowAlpha = ((0.16f + config.glowIntensity * 0.24f) * presetFactor)
+                            .let { if (tokens.isDark) it else it * 0.72f }
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(
@@ -290,6 +295,8 @@ fun GlassCard(
 
     val glowElevation = when {
         highlightAccent && tokens.config.glowIntensity > 0.12f -> (12 * tokens.config.glowIntensity).dp
+        !tokens.isDark && tokens.config.preset == ThemePreset.WHITE_LIQUID_GLASS -> 6.dp
+        !tokens.isDark && tokens.config.preset == ThemePreset.MINIMAL_FROST -> 1.5.dp
         tokens.config.glowIntensity > 0.35f -> (4 * tokens.config.glowIntensity).dp
         else -> 0.dp
     }
@@ -301,11 +308,16 @@ fun GlassCard(
         }
         .then(
             if (glowElevation > 0.dp) {
+                val shadowTint = when {
+                    highlightAccent && tokens.isDark -> tokens.glowColor
+                    !tokens.isDark -> Color(0xFF64748B).copy(alpha = 0.28f)
+                    else -> Color.Black.copy(alpha = 0.25f)
+                }
                 Modifier.shadow(
                     elevation = glowElevation,
                     shape = shape,
-                    ambientColor = if (highlightAccent) tokens.glowColor else Color.Black.copy(alpha = 0.25f),
-                    spotColor = if (highlightAccent) tokens.glowColor else Color.Black.copy(alpha = 0.25f)
+                    ambientColor = shadowTint,
+                    spotColor = shadowTint
                 )
             } else Modifier
         )
@@ -466,11 +478,7 @@ fun GlassPillChip(
         label = "chip_bg"
     )
     val textColor by animateColorAsState(
-        targetValue = if (selected) {
-            if (tokens.isDark) Color(0xFF0E081A) else Color.White
-        } else {
-            tokens.textPrimary
-        },
+        targetValue = if (selected) tokens.onAccent else tokens.textPrimary,
         animationSpec = tween(180),
         label = "chip_text"
     )

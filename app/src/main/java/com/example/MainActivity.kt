@@ -33,7 +33,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.SmallFloatingActionButton
+import androidx.compose.material3.Text
 import androidx.compose.material3.windowsizeclass.ExperimentalMaterial3WindowSizeClassApi
 import androidx.compose.material3.windowsizeclass.WindowWidthSizeClass
 import androidx.compose.material3.windowsizeclass.calculateWindowSizeClass
@@ -57,6 +69,8 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import com.example.model.Song
+import com.example.theme.NavBarPosition
+import com.example.theme.NavBarStyle
 import com.example.ui.components.AmbientDynamicBackground
 import com.example.ui.components.FloatingGlassBottomBar
 import com.example.ui.components.LuminaNavigationRail
@@ -64,6 +78,7 @@ import com.example.ui.components.MiniPlayerBar
 import com.example.ui.components.SongActionSheet
 import com.example.ui.components.SongDetailsDialog
 import com.example.ui.components.TopTab
+import com.example.ui.theme.LocalLuminaTheme
 import com.example.ui.navigation.AlbumDetailRoute
 import com.example.ui.navigation.ArtistDetailRoute
 import com.example.ui.navigation.FilesRoute
@@ -139,6 +154,7 @@ fun LuminaRootApp(
     val navController = rememberNavController()
 
     val themeConfig by viewModel.themeConfig.collectAsStateWithLifecycle()
+    val navigationConfig by viewModel.navigationConfig.collectAsStateWithLifecycle()
     val profileName by viewModel.profileName.collectAsStateWithLifecycle()
     val profileAvatarUri by viewModel.profileAvatarUri.collectAsStateWithLifecycle()
     val homeSections by viewModel.homeSections.collectAsStateWithLifecycle()
@@ -297,12 +313,35 @@ fun LuminaRootApp(
     }
 
     val hasMiniPlayer = playerSnapshot.currentSong != null
+    val barVisible = showChrome && !useNavigationRail && navigationConfig.isVisible
+    val barIsTop = barVisible && navigationConfig.position == NavBarPosition.TOP
+    val barIsBottom = barVisible && navigationConfig.position == NavBarPosition.BOTTOM
+    val barHeightTotal = navigationConfig.heightDp +
+        if (navigationConfig.style == NavBarStyle.FLOATING) 18f else 4f
+    val topNavContentInset = if (barIsTop) barHeightTotal.dp else 0.dp
+
     val listBottomPadding = when {
         !showChrome -> 28.dp
         useNavigationRail && hasMiniPlayer -> 96.dp
         useNavigationRail -> 28.dp
-        hasMiniPlayer -> 178.dp
-        else -> 104.dp
+        barIsBottom && hasMiniPlayer -> (barHeightTotal + 104f).dp
+        barIsBottom -> (barHeightTotal + 28f).dp
+        hasMiniPlayer -> 112.dp
+        else -> 32.dp
+    }
+
+    val navigateToTopTab: (TopTab) -> Unit = { tab ->
+        val target: Any = when (tab) {
+            TopTab.HOME -> HomeRoute
+            TopTab.LIBRARY -> LibraryRoute
+            TopTab.FILES -> FilesRoute
+            TopTab.SETTINGS -> SettingsRoute
+        }
+        navController.navigate(target) {
+            popUpTo(HomeRoute) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
     }
 
     val reducedAnim = themeConfig.reducedAnimations || themeConfig.animationIntensity < 0.05f
@@ -374,7 +413,9 @@ fun LuminaRootApp(
                                 }
                             }
                         },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(top = topNavContentInset)
                     ) {
                         composable<HomeRoute> {
                             HomeScreen(
@@ -462,6 +503,7 @@ fun LuminaRootApp(
                         composable<SettingsRoute> {
                             SettingsScreen(
                                 themeConfig = themeConfig,
+                                navigationConfig = navigationConfig,
                                 audioSettings = audioSettings,
                                 visualizerSettings = visualizerSettings,
                                 librarySettings = librarySettings,
@@ -472,6 +514,8 @@ fun LuminaRootApp(
                                 onOpenVisualizer = { navController.navigate(VisualizerRoute) },
                                 onOpenFiles = { navController.navigate(FilesRoute) },
                                 onUpdateThemeConfig = viewModel::updateThemeConfig,
+                                onUpdateNavigationConfig = viewModel::updateNavigationConfig,
+                                onResetNavigationConfig = viewModel::resetNavigationConfig,
                                 onUpdateAudioSettings = viewModel::updateAudioSettings,
                                 onUpdateVisualizerSettings = viewModel::updateVisualizerSettings,
                                 onUpdateLibrarySettings = viewModel::updateLibrarySettings,
@@ -490,7 +534,7 @@ fun LuminaRootApp(
                         composable<ThemeStudioRoute> {
                             ThemeStudioScreen(
                                 themeConfig = themeConfig,
-                                onSelectPreset = viewModel::selectThemePreset,
+                                navigationConfig = navigationConfig,
                                 onUpdateConfig = viewModel::updateThemeConfig,
                                 onBack = { navController.popBackStack() }
                             )
@@ -649,16 +693,92 @@ fun LuminaRootApp(
                         }
                     }
 
-                    // Floating Mini-Player & Liquid Glass Bottom Navigation
+                    // Top Liquid Glass Navigation Bar (when positioned at Top)
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = barIsTop,
+                        enter = if (reducedAnim) EnterTransition.None else slideInVertically(tween(240)) { -it / 2 } + fadeIn(tween(200)),
+                        exit = if (reducedAnim) ExitTransition.None else slideOutVertically(tween(200)) { -it / 2 } + fadeOut(tween(160)),
+                        modifier = Modifier.align(Alignment.TopCenter)
+                    ) {
+                        FloatingGlassBottomBar(
+                            selectedTab = currentTab,
+                            onSelectTab = navigateToTopTab,
+                            navConfig = navigationConfig
+                        )
+                    }
+
+                    // Quick-Nav Switcher Pill when Navigation Bar is hidden
+                    if (showChrome && !useNavigationRail && !navigationConfig.isVisible) {
+                        val tokens = LocalLuminaTheme.current
+                        var quickMenuOpen by remember { mutableStateOf(false) }
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .navigationBarsPadding()
+                                .padding(
+                                    end = 16.dp,
+                                    bottom = if (hasMiniPlayer) 96.dp else 16.dp
+                                )
+                        ) {
+                            SmallFloatingActionButton(
+                                onClick = { quickMenuOpen = true },
+                                shape = RoundedCornerShape(18.dp),
+                                containerColor = tokens.glassCardColor,
+                                contentColor = tokens.accent
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Apps,
+                                    contentDescription = "Open navigation menu",
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            DropdownMenu(
+                                expanded = quickMenuOpen,
+                                onDismissRequest = { quickMenuOpen = false }
+                            ) {
+                                TopTab.entries.forEach { tab ->
+                                    DropdownMenuItem(
+                                        text = { Text(tab.label) },
+                                        leadingIcon = { Icon(tab.activeIcon, contentDescription = null) },
+                                        onClick = {
+                                            quickMenuOpen = false
+                                            navigateToTopTab(tab)
+                                        }
+                                    )
+                                }
+                                HorizontalDivider()
+                                DropdownMenuItem(
+                                    text = { Text("Show Navigation Bar") },
+                                    leadingIcon = { Icon(Icons.Rounded.Visibility, contentDescription = null) },
+                                    onClick = {
+                                        quickMenuOpen = false
+                                        viewModel.updateNavigationConfig(navigationConfig.copy(isVisible = true))
+                                    }
+                                )
+                            }
+                        }
+                    }
+
+                    // Floating Mini-Player & Bottom Liquid Glass Navigation
                     androidx.compose.animation.AnimatedVisibility(
                         visible = showChrome,
                         enter = if (reducedAnim) EnterTransition.None else slideInVertically(tween(240)) { it / 2 } + fadeIn(tween(200)),
                         exit = if (reducedAnim) ExitTransition.None else slideOutVertically(tween(200)) { it / 2 } + fadeOut(tween(160)),
                         modifier = Modifier
                             .align(Alignment.BottomCenter)
-                            .padding(bottom = if (useNavigationRail) 12.dp else 0.dp)
+                            .padding(
+                                bottom = when {
+                                    useNavigationRail -> 12.dp
+                                    !barIsBottom -> 12.dp
+                                    else -> 0.dp
+                                }
+                            )
                     ) {
-                        Column {
+                        Column(
+                            modifier = if (!barIsBottom && !useNavigationRail) {
+                                Modifier.navigationBarsPadding()
+                            } else Modifier
+                        ) {
                             androidx.compose.animation.AnimatedVisibility(
                                 visible = hasMiniPlayer,
                                 enter = if (reducedAnim) EnterTransition.None else slideInVertically(tween(220)) { it / 2 } + fadeIn(tween(200)),
@@ -676,27 +796,16 @@ fun LuminaRootApp(
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
                                         }
                                     )
-                                    if (!useNavigationRail) {
+                                    if (barIsBottom) {
                                         Spacer(Modifier.height(2.dp))
                                     }
                                 }
                             }
-                            if (!useNavigationRail) {
+                            if (barIsBottom) {
                                 FloatingGlassBottomBar(
                                     selectedTab = currentTab,
-                                    onSelectTab = { tab ->
-                                        val target: Any = when (tab) {
-                                            TopTab.HOME -> HomeRoute
-                                            TopTab.LIBRARY -> LibraryRoute
-                                            TopTab.FILES -> FilesRoute
-                                            TopTab.SETTINGS -> SettingsRoute
-                                        }
-                                        navController.navigate(target) {
-                                            popUpTo(HomeRoute) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
+                                    onSelectTab = navigateToTopTab,
+                                    navConfig = navigationConfig
                                 )
                             }
                         }

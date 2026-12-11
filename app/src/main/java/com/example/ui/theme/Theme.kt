@@ -11,7 +11,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.unit.dp
+import androidx.core.graphics.ColorUtils
 import com.example.theme.LuminaThemeTokens
 import com.example.theme.ThemeConfig
 import com.example.theme.ThemePreset
@@ -25,59 +27,95 @@ fun buildLuminaTokens(config: ThemeConfig): LuminaThemeTokens {
     val isDark = config.isDarkMode
 
     val rawBgTop = if (config.useCustomBackground) Color(config.customBackgroundArgb) else Color(preset.backgroundTopArgb)
-    val rawBgMid = if (config.useCustomBackground) Color(config.customBackgroundArgb) else Color(preset.backgroundMidArgb)
+    val rawBgMid = if (config.useCustomBackground) {
+        lerp(Color(config.customBackgroundArgb), if (isDark) Color.Black else Color.White, 0.14f)
+    } else {
+        Color(preset.backgroundMidArgb)
+    }
     val rawBgBottom = if (config.useCustomBackground) {
-        lerp(Color(config.customBackgroundArgb), Color.Black, if (isDark) 0.45f else 0.08f)
+        lerp(Color(config.customBackgroundArgb), Color.Black, if (isDark) 0.48f else 0.09f)
     } else {
         Color(preset.backgroundBottomArgb)
     }
 
-    // Respect user's explicit Dark/Light mode toggle even on dark/light presets
     val bgTop = when {
         !isDark && preset.isDarkDefault && !config.useCustomBackground ->
-            lerp(rawBgTop, Color(0xFFF6F3FF), 0.86f)
+            lerp(rawBgTop, Color(0xFFF6F8FC), 0.88f)
         isDark && !preset.isDarkDefault && !config.useCustomBackground ->
-            Color(0xFF151226)
+            if (preset == ThemePreset.WHITE_LIQUID_GLASS) Color(0xFF141821) else Color(0xFF14161B)
         else -> rawBgTop
     }
     val bgMid = when {
         !isDark && preset.isDarkDefault && !config.useCustomBackground ->
-            lerp(rawBgMid, Color(0xFFEDEAF7), 0.88f)
+            lerp(rawBgMid, Color(0xFFEDF2FA), 0.90f)
         isDark && !preset.isDarkDefault && !config.useCustomBackground ->
-            Color(0xFF100E1E)
+            if (preset == ThemePreset.WHITE_LIQUID_GLASS) Color(0xFF0E1118) else Color(0xFF0E1014)
         else -> rawBgMid
     }
     val bgBottom = when {
         !isDark && preset.isDarkDefault && !config.useCustomBackground ->
-            Color(0xFFE3E0F2)
+            lerp(rawBgBottom, Color(0xFFE3EAF4), 0.90f)
         isDark && !preset.isDarkDefault && !config.useCustomBackground ->
-            Color(0xFF090812)
+            Color(0xFF07080C)
         else -> rawBgBottom
     }
 
-    val accent = if (config.useCustomAccent) Color(config.customAccentArgb) else Color(preset.accentArgb)
-    val secondaryAccent = if (config.useCustomAccent) {
-        lerp(Color(config.customAccentArgb), Color(0xFF00E5FF), 0.35f)
+    val rawAccent = if (config.useCustomAccent) Color(config.customAccentArgb) else Color(preset.accentArgb)
+    val accent = when {
+        // Ensure bright neon/silver accents stay legible on light mode, and dark ink accents stay crisp on dark mode
+        !isDark && ColorUtils.calculateLuminance(rawAccent.toArgb()) > 0.62 ->
+            lerp(rawAccent, Color(0xFF0F172A), 0.45f)
+        isDark && ColorUtils.calculateLuminance(rawAccent.toArgb()) < 0.08 ->
+            Color(0xFFE2E8F0)
+        else -> rawAccent
+    }
+    val onAccent = if (ColorUtils.calculateLuminance(accent.toArgb()) > 0.42) {
+        Color(0xFF0F172A)
+    } else {
+        Color.White
+    }
+
+    val rawSecondary = if (config.useCustomAccent) {
+        lerp(accent, Color(0xFF38BDF8), 0.35f)
     } else {
         Color(preset.secondaryAccentArgb)
     }
+    val secondaryAccent = when {
+        !isDark && ColorUtils.calculateLuminance(rawSecondary.toArgb()) > 0.68 ->
+            lerp(rawSecondary, Color(0xFF334155), 0.45f)
+        isDark && ColorUtils.calculateLuminance(rawSecondary.toArgb()) < 0.08 ->
+            Color(0xFF94A3B8)
+        else -> rawSecondary
+    }
     val glowColor = if (config.useCustomAccent) accent else Color(preset.glowArgb)
 
-    val textPrimary = if (isDark) Color(0xFFF6F4FF) else Color(0xFF141124)
-    val textSecondary = if (isDark) Color(0xFFB9B3D6) else Color(0xFF565170)
+    val textPrimary = if (isDark) Color(0xFFF6F7FB) else Color(0xFF0F172A)
+    val textSecondary = if (isDark) Color(0xFFB4BCD0) else Color(0xFF475569)
 
     val baseSurface = if (isDark) {
-        if (preset == ThemePreset.AMOLED_DARK) Color(0xFF121218) else Color(preset.surfaceArgb)
+        if (preset == ThemePreset.MIDNIGHT_BLACK_GLASS) Color(0xFF14151B)
+        else if (!preset.isDarkDefault) Color(0xFF1A1E29)
+        else Color(preset.surfaceArgb)
     } else {
         Color.White
     }
 
     val cardAlpha = config.cardTransparency.coerceIn(0.08f, 0.78f)
-    val glassCardColor = baseSurface.copy(alpha = if (isDark) cardAlpha else (cardAlpha + 0.35f).coerceAtMost(0.88f))
+    val lightAlpha = when (preset) {
+        ThemePreset.WHITE_LIQUID_GLASS -> (cardAlpha + 0.52f).coerceAtMost(0.90f)
+        ThemePreset.MINIMAL_FROST -> (cardAlpha + 0.46f).coerceAtMost(0.88f)
+        else -> (cardAlpha + 0.38f).coerceAtMost(0.88f)
+    }
+    val glassCardColor = baseSurface.copy(alpha = if (isDark) cardAlpha else lightAlpha)
+
     val glassBorderColor = if (isDark) {
-        Color.White.copy(alpha = (0.12f + config.glowIntensity * 0.14f).coerceAtMost(0.32f))
+        Color.White.copy(alpha = (0.14f + config.glowIntensity * 0.14f).coerceAtMost(0.34f))
     } else {
-        Color.White.copy(alpha = 0.72f)
+        if (preset == ThemePreset.WHITE_LIQUID_GLASS) {
+            Color.White.copy(alpha = 0.92f)
+        } else {
+            Color.White.copy(alpha = 0.80f)
+        }
     }
 
     return LuminaThemeTokens(
@@ -89,6 +127,7 @@ fun buildLuminaTokens(config: ThemeConfig): LuminaThemeTokens {
         glassCardColor = glassCardColor,
         glassBorderColor = glassBorderColor,
         accent = accent,
+        onAccent = onAccent,
         secondaryAccent = secondaryAccent,
         glowColor = glowColor,
         textPrimary = textPrimary,
@@ -108,11 +147,11 @@ fun LuminaTheme(
         if (tokens.isDark) {
             darkColorScheme(
                 primary = tokens.accent,
-                onPrimary = Color(0xFF0E081A),
+                onPrimary = tokens.onAccent,
                 primaryContainer = tokens.accent.copy(alpha = 0.24f),
                 onPrimaryContainer = tokens.textPrimary,
                 secondary = tokens.secondaryAccent,
-                onSecondary = Color(0xFF0E081A),
+                onSecondary = tokens.onAccent,
                 secondaryContainer = tokens.secondaryAccent.copy(alpha = 0.2f),
                 onSecondaryContainer = tokens.textPrimary,
                 tertiary = tokens.glowColor,
@@ -128,17 +167,17 @@ fun LuminaTheme(
         } else {
             lightColorScheme(
                 primary = tokens.accent,
-                onPrimary = Color.White,
-                primaryContainer = tokens.accent.copy(alpha = 0.16f),
+                onPrimary = tokens.onAccent,
+                primaryContainer = tokens.accent.copy(alpha = 0.14f),
                 onPrimaryContainer = tokens.textPrimary,
                 secondary = tokens.secondaryAccent,
                 onSecondary = Color.White,
-                secondaryContainer = tokens.secondaryAccent.copy(alpha = 0.16f),
+                secondaryContainer = tokens.secondaryAccent.copy(alpha = 0.14f),
                 onSecondaryContainer = tokens.textPrimary,
                 tertiary = tokens.glowColor,
                 background = tokens.bgBottom,
                 onBackground = tokens.textPrimary,
-                surface = Color.White.copy(alpha = 0.85f),
+                surface = Color.White.copy(alpha = 0.88f),
                 onSurface = tokens.textPrimary,
                 surfaceVariant = tokens.glassCardColor,
                 onSurfaceVariant = tokens.textSecondary,

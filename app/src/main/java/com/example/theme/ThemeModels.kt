@@ -18,161 +18,179 @@ enum class ThemePreset(
     val onBackgroundArgb: Long,
     val onSurfaceMutedArgb: Long
 ) {
-    ANIME_PURPLE(
-        displayName = "Anime Purple",
-        tagline = "Dreamy violet & neon sakura aura",
-        isDarkDefault = true,
-        backgroundTopArgb = 0xFF28124D,
-        backgroundMidArgb = 0xFF1A0E36,
-        backgroundBottomArgb = 0xFF0C071A,
-        surfaceArgb = 0xFF2A184A,
-        accentArgb = 0xFFB66DFF,
-        secondaryAccentArgb = 0xFFFF6EC7,
-        glowArgb = 0xFF9D4EDD,
-        onBackgroundArgb = 0xFFF7F2FF,
-        onSurfaceMutedArgb = 0xFFC2B2E0
+    WHITE_LIQUID_GLASS(
+        displayName = "White Liquid Glass",
+        tagline = "Pure frosted white glass with soft reflections",
+        isDarkDefault = false,
+        backgroundTopArgb = 0xFFF9FBFF,
+        backgroundMidArgb = 0xFFF1F5FB,
+        backgroundBottomArgb = 0xFFE5ECF7,
+        surfaceArgb = 0xFFFFFFFF,
+        accentArgb = 0xFF1E293B,
+        secondaryAccentArgb = 0xFF64748B,
+        glowArgb = 0xFFFFFFFF,
+        onBackgroundArgb = 0xFF0F172A,
+        onSurfaceMutedArgb = 0xFF475569
     ),
-    NEON_CYBERPUNK(
-        displayName = "Neon Cyberpunk",
-        tagline = "Dark obsidian with cyan & hot pink",
+    CYBERPUNK(
+        displayName = "Cyberpunk",
+        tagline = "Dark obsidian with neon cyan & electric purple",
         isDarkDefault = true,
-        backgroundTopArgb = 0xFF0D0E26,
-        backgroundMidArgb = 0xFF140B29,
-        backgroundBottomArgb = 0xFF060711,
-        surfaceArgb = 0xFF151836,
-        accentArgb = 0xFF00E5FF,
-        secondaryAccentArgb = 0xFFFF2E93,
-        glowArgb = 0xFF00E5FF,
+        backgroundTopArgb = 0xFF0C0A24,
+        backgroundMidArgb = 0xFF130B2E,
+        backgroundBottomArgb = 0xFF05050E,
+        surfaceArgb = 0xFF161534,
+        accentArgb = 0xFF00F0FF,
+        secondaryAccentArgb = 0xFFC026D3,
+        glowArgb = 0xFF00F0FF,
         onBackgroundArgb = 0xFFF2FBFF,
         onSurfaceMutedArgb = 0xFF9AB8D9
     ),
-    AURORA_GLASS(
-        displayName = "Aurora Glass",
-        tagline = "Emerald, sapphire & violet borealis",
+    MIDNIGHT_BLACK_GLASS(
+        displayName = "Midnight Black Glass",
+        tagline = "Deep black smoky glass & silver highlights",
         isDarkDefault = true,
-        backgroundTopArgb = 0xFF0E303D,
-        backgroundMidArgb = 0xFF17204A,
-        backgroundBottomArgb = 0xFF0B1024,
-        surfaceArgb = 0xFF172D45,
-        accentArgb = 0xFF3EF2B6,
-        secondaryAccentArgb = 0xFF7A6CFF,
-        glowArgb = 0xFF2ED9C3,
-        onBackgroundArgb = 0xFFF0FFF9,
-        onSurfaceMutedArgb = 0xFFA6CAD6
+        backgroundTopArgb = 0xFF0B0C10,
+        backgroundMidArgb = 0xFF050507,
+        backgroundBottomArgb = 0xFF000000,
+        surfaceArgb = 0xFF15161C,
+        accentArgb = 0xFFE2E8F0,
+        secondaryAccentArgb = 0xFF94A3B8,
+        glowArgb = 0xFFCBD5E1,
+        onBackgroundArgb = 0xFFF8FAFC,
+        onSurfaceMutedArgb = 0xFF9CA3AF
     ),
-    MIDNIGHT_BLACK(
-        displayName = "Midnight Black",
-        tagline = "Deep charcoal luxury minimalism",
+    OCEAN_GLASS(
+        displayName = "Ocean Glass",
+        tagline = "Deep abyssal blue & luminous cyan waves",
         isDarkDefault = true,
-        backgroundTopArgb = 0xFF181822,
-        backgroundMidArgb = 0xFF0F1016,
-        backgroundBottomArgb = 0xFF07070A,
-        surfaceArgb = 0xFF1B1C24,
-        accentArgb = 0xFF8C7BFF,
-        secondaryAccentArgb = 0xFF4CC9F0,
-        glowArgb = 0xFF7B61FF,
-        onBackgroundArgb = 0xFFF4F5FA,
-        onSurfaceMutedArgb = 0xFFA1A4B8
-    ),
-    OCEAN_BLUE(
-        displayName = "Ocean Blue",
-        tagline = "Translucent sapphire liquid depth",
-        isDarkDefault = true,
-        backgroundTopArgb = 0xFF0A2E5C,
-        backgroundMidArgb = 0xFF0C2042,
-        backgroundBottomArgb = 0xFF040D1E,
-        surfaceArgb = 0xFF11315E,
-        accentArgb = 0xFF38BDF8,
-        secondaryAccentArgb = 0xFF60A5FA,
+        backgroundTopArgb = 0xFF092A54,
+        backgroundMidArgb = 0xFF071C3B,
+        backgroundBottomArgb = 0xFF030D1E,
+        surfaceArgb = 0xFF0F2E57,
+        accentArgb = 0xFF22D3EE,
+        secondaryAccentArgb = 0xFF38BDF8,
         glowArgb = 0xFF0EA5E9,
         onBackgroundArgb = 0xFFF0F9FF,
         onSurfaceMutedArgb = 0xFFA3C7E8
     ),
-    ROSE_PINK(
-        displayName = "Rose Pink",
-        tagline = "Velvet rose & lavender gradients",
+    AURORA_GLASS(
+        displayName = "Aurora Glass",
+        tagline = "Purple, blue & teal northern lights glow",
         isDarkDefault = true,
-        backgroundTopArgb = 0xFF4A153B,
-        backgroundMidArgb = 0xFF2D123B,
-        backgroundBottomArgb = 0xFF14081D,
-        surfaceArgb = 0xFF3F1A42,
-        accentArgb = 0xFFFF6B9E,
-        secondaryAccentArgb = 0xFFC084FC,
-        glowArgb = 0xFFF43F5E,
-        onBackgroundArgb = 0xFFFFF1F6,
-        onSurfaceMutedArgb = 0xFFE3B2CB
+        backgroundTopArgb = 0xFF1D1548,
+        backgroundMidArgb = 0xFF10284A,
+        backgroundBottomArgb = 0xFF081B29,
+        surfaceArgb = 0xFF182C4A,
+        accentArgb = 0xFF2DD4BF,
+        secondaryAccentArgb = 0xFFA78BFA,
+        glowArgb = 0xFF38BDF8,
+        onBackgroundArgb = 0xFFF0FFF9,
+        onSurfaceMutedArgb = 0xFFA6CAD6
     ),
-    LIQUID_GLASS(
-        displayName = "Liquid Glass",
-        tagline = "Refractive frosted floating prisms",
+    EMERALD_GLASS(
+        displayName = "Emerald Glass",
+        tagline = "Deep emerald depths with soft jade reflections",
         isDarkDefault = true,
-        backgroundTopArgb = 0xFF2E3B6E,
-        backgroundMidArgb = 0xFF1F2752,
-        backgroundBottomArgb = 0xFF11152E,
-        surfaceArgb = 0xFF39487A,
-        accentArgb = 0xFF93C5FD,
-        secondaryAccentArgb = 0xFFE0B3FF,
-        glowArgb = 0xFFA5B4FC,
-        onBackgroundArgb = 0xFFFFFFFF,
-        onSurfaceMutedArgb = 0xFFC8D3F5
+        backgroundTopArgb = 0xFF062E23,
+        backgroundMidArgb = 0xFF051E17,
+        backgroundBottomArgb = 0xFF020D0A,
+        surfaceArgb = 0xFF0B2F25,
+        accentArgb = 0xFF34D399,
+        secondaryAccentArgb = 0xFF6EE7B7,
+        glowArgb = 0xFF10B981,
+        onBackgroundArgb = 0xFFECFDF5,
+        onSurfaceMutedArgb = 0xFFA7F3D0
     ),
-    AMOLED_DARK(
-        displayName = "AMOLED Dark",
-        tagline = "True #000000 OLED with crisp accent",
+    ROSE_GOLD_GLASS(
+        displayName = "Rose Gold Glass",
+        tagline = "Warm rose-gold shimmer & metallic blush",
         isDarkDefault = true,
-        backgroundTopArgb = 0xFF000000,
-        backgroundMidArgb = 0xFF000000,
-        backgroundBottomArgb = 0xFF000000,
-        surfaceArgb = 0xFF101014,
-        accentArgb = 0xFFA855F7,
-        secondaryAccentArgb = 0xFF22D3EE,
-        glowArgb = 0xFF9333EA,
-        onBackgroundArgb = 0xFFFFFFFF,
-        onSurfaceMutedArgb = 0xFF9E9EB0
+        backgroundTopArgb = 0xFF2F1922,
+        backgroundMidArgb = 0xFF201017,
+        backgroundBottomArgb = 0xFF11070C,
+        surfaceArgb = 0xFF361D26,
+        accentArgb = 0xFFF4A29E,
+        secondaryAccentArgb = 0xFFFDE2D6,
+        glowArgb = 0xFFE88D89,
+        onBackgroundArgb = 0xFFFFF5F5,
+        onSurfaceMutedArgb = 0xFFE5B8BE
     ),
-    MINIMAL_WHITE(
-        displayName = "Minimal White",
-        tagline = "Airy frosted pearl daylight studio",
+    MINIMAL_FROST(
+        displayName = "Minimal Frost",
+        tagline = "Clean neutral frost, calm & distraction-free",
         isDarkDefault = false,
-        backgroundTopArgb = 0xFFF2EEFF,
-        backgroundMidArgb = 0xFFEBEFF9,
-        backgroundBottomArgb = 0xFFE2E6F3,
-        surfaceArgb = 0xFFFFFFFF,
-        accentArgb = 0xFF6D28D9,
-        secondaryAccentArgb = 0xFFEC4899,
-        glowArgb = 0xFF8B5CF6,
-        onBackgroundArgb = 0xFF151324,
-        onSurfaceMutedArgb = 0xFF5D5975
-    ),
-    SUNSET_GLOW(
-        displayName = "Sunset Glow",
-        tagline = "Amber dusk, coral pink & twilight",
-        isDarkDefault = true,
-        backgroundTopArgb = 0xFF4F1D3A,
-        backgroundMidArgb = 0xFF38163A,
-        backgroundBottomArgb = 0xFF170B22,
-        surfaceArgb = 0xFF471E3E,
-        accentArgb = 0xFFFF8A5B,
-        secondaryAccentArgb = 0xFFFF4D8D,
-        glowArgb = 0xFFFB7185,
-        onBackgroundArgb = 0xFFFFF5F0,
-        onSurfaceMutedArgb = 0xFFE5B5B5
+        backgroundTopArgb = 0xFFF4F5F7,
+        backgroundMidArgb = 0xFFECEEF2,
+        backgroundBottomArgb = 0xFFE4E7ED,
+        surfaceArgb = 0xFFFAFAFC,
+        accentArgb = 0xFF334155,
+        secondaryAccentArgb = 0xFF64748B,
+        glowArgb = 0xFFCBD5E1,
+        onBackgroundArgb = 0xFF111827,
+        onSurfaceMutedArgb = 0xFF6B7280
     )
 }
 
 @Serializable
+enum class NavBarPosition(val label: String) {
+    BOTTOM("Bottom"),
+    TOP("Top")
+}
+
+@Serializable
+enum class NavBarStyle(val label: String) {
+    FLOATING("Floating"),
+    ATTACHED("Attached")
+}
+
+@Serializable
+enum class NavBarBackgroundStyle(val label: String) {
+    ADAPTIVE_FROST("Frosted Glass"),
+    PURE_WHITE_GLASS("White Glass"),
+    SMOKED_DARK("Smoked Dark"),
+    ACCENT_TINT("Accent Tinted"),
+    CRYSTAL_CLEAR("Crystal Clear")
+}
+
+@Serializable
+enum class NavActiveIconStyle(val label: String) {
+    FILLED_GLOW("Filled + Glow"),
+    SOLID_BADGE("Solid Pill"),
+    NEON_RING("Halo Ring"),
+    ICON_ONLY("Icon Only")
+}
+
+@Serializable
+data class NavigationConfig(
+    val position: NavBarPosition = NavBarPosition.BOTTOM,
+    val style: NavBarStyle = NavBarStyle.FLOATING,
+    val transparency: Float = 0.78f,
+    val blurIntensity: Float = 0.78f,
+    val cornerRadiusDp: Float = 32f,
+    val heightDp: Float = 64f,
+    val indicatorScale: Float = 1.0f,
+    val animationSpeed: Float = 1.0f,
+    val reflectionIntensity: Float = 0.75f,
+    val iconSizeDp: Float = 22f,
+    val backgroundStyle: NavBarBackgroundStyle = NavBarBackgroundStyle.ADAPTIVE_FROST,
+    val activeIconStyle: NavActiveIconStyle = NavActiveIconStyle.FILLED_GLOW,
+    val isVisible: Boolean = true
+)
+
+@Serializable
 data class ThemeConfig(
-    val preset: ThemePreset = ThemePreset.ANIME_PURPLE,
+    val preset: ThemePreset = ThemePreset.WHITE_LIQUID_GLASS,
     val useCustomAccent: Boolean = false,
-    val customAccentArgb: Long = 0xFFB66DFF,
+    val customAccentArgb: Long = 0xFF1E293B,
     val useCustomBackground: Boolean = false,
-    val customBackgroundArgb: Long = 0xFF120B24,
+    val customBackgroundArgb: Long = 0xFFF9FBFF,
     val cardTransparency: Float = 0.24f,       // 0.08f .. 0.65f
     val glassBlurIntensity: Float = 0.72f,     // 0.0f .. 1.0f
     val glowIntensity: Float = 0.65f,          // 0.0f .. 1.0f
     val cornerRadiusDp: Float = 24f,           // 8f .. 32f
     val animationIntensity: Float = 0.85f,     // 0.0f .. 1.0f
-    val isDarkMode: Boolean = true,
+    val isDarkMode: Boolean = false,
     val dynamicArtworkBackground: Boolean = true,
     val customWallpaperUri: String? = null,
     val reducedAnimations: Boolean = false
@@ -187,6 +205,7 @@ data class LuminaThemeTokens(
     val glassCardColor: Color,
     val glassBorderColor: Color,
     val accent: Color,
+    val onAccent: Color,
     val secondaryAccent: Color,
     val glowColor: Color,
     val textPrimary: Color,
@@ -195,23 +214,23 @@ data class LuminaThemeTokens(
 )
 
 val AccentPaletteOptions: List<Long> = listOf(
-    0xFFB66DFF, // Neon Violet
-    0xFF00E5FF, // Cyber Cyan
-    0xFFFF4D8D, // Sakura Pink
-    0xFF3EF2B6, // Aurora Mint
+    0xFF1E293B, // Obsidian Ink (White Glass)
+    0xFF00F0FF, // Cyber Cyan
+    0xFFA855F7, // Electric Purple
+    0xFFE2E8F0, // Platinum Silver
     0xFF38BDF8, // Ocean Sky
-    0xFFFF8A5B, // Sunset Coral
-    0xFFFACC15, // Gold Prism
-    0xFF818CF8  // Periwinkle
+    0xFF2DD4BF, // Aurora Teal
+    0xFF34D399, // Emerald Jade
+    0xFFF4A29E  // Rose Gold
 )
 
 val BackgroundPaletteOptions: List<Long> = listOf(
-    0xFF120B24, // Deep Violet
-    0xFF000000, // Pure AMOLED
-    0xFF0A192F, // Abyssal Blue
-    0xFF1D0D21, // Velvet Plum
-    0xFF0D2129, // Deep Teal
-    0xFF18181B, // Graphite
-    0xFFEDE9FE, // Lavender Mist (Light)
-    0xFFF8FAFC  // Frost White (Light)
+    0xFFF9FBFF, // Pure White Glass
+    0xFFECEEF2, // Minimal Frost Mist
+    0xFF0B0C10, // Midnight Black
+    0xFF0C0A24, // Cyberpunk Night
+    0xFF092A54, // Deep Ocean
+    0xFF1D1548, // Aurora Indigo
+    0xFF062E23, // Deep Emerald
+    0xFF2F1922  // Warm Rose Plum
 )

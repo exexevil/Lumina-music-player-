@@ -258,7 +258,7 @@ fun LibraryScreen(
                                     onClick = { onPlaySongs(filteredSongs.shuffled(), 0) },
                                     colors = ButtonDefaults.buttonColors(
                                         containerColor = tokens.accent,
-                                        contentColor = if (tokens.isDark) Color(0xFF0E081A) else Color.White
+                                        contentColor = tokens.onAccent
                                     ),
                                     shape = RoundedCornerShape(50)
                                 ) {

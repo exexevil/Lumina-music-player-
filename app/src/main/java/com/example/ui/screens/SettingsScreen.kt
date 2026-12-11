@@ -3,6 +3,7 @@ package com.example.ui.screens
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -23,10 +24,14 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.ColorLens
 import androidx.compose.material.icons.rounded.Equalizer
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.Navigation
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Restore
 import androidx.compose.material.icons.rounded.Speed
 import androidx.compose.material.icons.rounded.Storage
@@ -34,12 +39,18 @@ import androidx.compose.material.icons.rounded.Widgets
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -53,15 +64,22 @@ import com.example.model.LibrarySettings
 import com.example.model.VisualizerSettings
 import com.example.model.VisualizerStyle
 import com.example.model.WidgetSettings
+import com.example.theme.NavActiveIconStyle
+import com.example.theme.NavBarBackgroundStyle
+import com.example.theme.NavBarPosition
+import com.example.theme.NavBarStyle
+import com.example.theme.NavigationConfig
 import com.example.theme.ThemeConfig
 import com.example.ui.components.GlassCard
 import com.example.ui.components.GlassPillChip
+import com.example.ui.components.TopTab
 import com.example.ui.theme.LocalLuminaTheme
 import java.util.Locale
 
 @Composable
 fun SettingsScreen(
     themeConfig: ThemeConfig,
+    navigationConfig: NavigationConfig,
     audioSettings: AudioSettings,
     visualizerSettings: VisualizerSettings,
     librarySettings: LibrarySettings,
@@ -72,6 +90,8 @@ fun SettingsScreen(
     onOpenVisualizer: () -> Unit,
     onOpenFiles: () -> Unit,
     onUpdateThemeConfig: (ThemeConfig) -> Unit,
+    onUpdateNavigationConfig: (NavigationConfig) -> Unit,
+    onResetNavigationConfig: () -> Unit,
     onUpdateAudioSettings: (AudioSettings) -> Unit,
     onUpdateVisualizerSettings: (VisualizerSettings) -> Unit,
     onUpdateLibrarySettings: (LibrarySettings) -> Unit,
@@ -86,6 +106,8 @@ fun SettingsScreen(
     bottomContentPadding: Dp
 ) {
     val tokens = LocalLuminaTheme.current
+    var navExpanded by remember { mutableStateOf(true) }
+    var navPreviewTab by remember { mutableStateOf(TopTab.SETTINGS) }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.CreateDocument("application/json")
@@ -105,11 +127,11 @@ fun SettingsScreen(
         item(key = "settings_title") {
             Column {
                 Text("Settings", style = MaterialTheme.typography.headlineLarge, color = tokens.textPrimary)
-                Text("Personalize sound, glass themes, storage, and widgets", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
+                Text("Personalize Liquid Glass themes, navigation, sound, and storage", style = MaterialTheme.typography.bodySmall, color = tokens.textSecondary)
             }
         }
 
-        // Theme Studio Banner Card
+        // Theme Store Banner Card
         item(key = "settings_theme_studio") {
             GlassCard(
                 cornerRadius = 24.dp,
@@ -122,14 +144,193 @@ fun SettingsScreen(
                     Icon(Icons.Rounded.Palette, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(34.dp))
                     Spacer(Modifier.width(14.dp))
                     Column(modifier = Modifier.weight(1f)) {
-                        Text("Theme Studio", style = MaterialTheme.typography.titleLarge)
+                        Text("Theme Store & Studio", style = MaterialTheme.typography.titleLarge, color = tokens.textPrimary)
                         Text(
-                            "Active: ${themeConfig.preset.displayName} • 10 presets & custom glass",
+                            "Active: ${themeConfig.preset.displayName} • 8 Liquid Glass themes",
                             style = MaterialTheme.typography.bodySmall,
                             color = tokens.textSecondary
                         )
                     }
                     Icon(Icons.Rounded.ColorLens, contentDescription = null, tint = tokens.secondaryAccent)
+                }
+            }
+        }
+
+        // Liquid Navigation Customization Section
+        item(key = "settings_navigation_customization") {
+            GlassCard(
+                cornerRadius = 22.dp,
+                contentPadding = PaddingValues(16.dp),
+                modifier = Modifier.testTag("settings_navigation_card")
+            ) {
+                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                            Icon(Icons.Rounded.Navigation, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(22.dp))
+                            Spacer(Modifier.width(10.dp))
+                            Column {
+                                Text("Navigation Customization", style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
+                                Text(
+                                    "${navigationConfig.position.label} • ${navigationConfig.style.label} • Swipe preview",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = tokens.textSecondary
+                                )
+                            }
+                        }
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            TextButton(
+                                onClick = onResetNavigationConfig,
+                                modifier = Modifier.testTag("reset_navigation_button")
+                            ) {
+                                Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(4.dp))
+                                Text("Reset")
+                            }
+                            IconButton(onClick = { navExpanded = !navExpanded }) {
+                                Icon(
+                                    imageVector = if (navExpanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                                    contentDescription = if (navExpanded) "Collapse navigation controls" else "Expand navigation controls",
+                                    tint = tokens.textSecondary
+                                )
+                            }
+                        }
+                    }
+
+                    // Live Interactive Swipeable Navigation Preview
+                    LiquidGlassLivePreviewStage(
+                        previewThemeConfig = themeConfig,
+                        previewNavConfig = navigationConfig,
+                        selectedTab = navPreviewTab,
+                        onSelectTab = { navPreviewTab = it },
+                        statusBadge = "LIVE NAV PREVIEW",
+                        modifier = Modifier.testTag("navigation_live_preview")
+                    )
+
+                    AnimatedVisibility(visible = navExpanded) {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            ToggleRow(
+                                title = "Navigation Bar Visibility",
+                                subtitle = "Show or hide the Liquid Glass navigation bar (quick switcher pill remains when hidden)",
+                                checked = navigationConfig.isVisible
+                            ) {
+                                onUpdateNavigationConfig(navigationConfig.copy(isVisible = it))
+                            }
+
+                            Text("Position", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NavBarPosition.entries.forEach { pos ->
+                                    GlassPillChip(
+                                        label = pos.label,
+                                        selected = navigationConfig.position == pos,
+                                        onClick = { onUpdateNavigationConfig(navigationConfig.copy(position = pos)) }
+                                    )
+                                }
+                            }
+
+                            Text("Navigation Style", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                NavBarStyle.entries.forEach { style ->
+                                    GlassPillChip(
+                                        label = style.label,
+                                        selected = navigationConfig.style == style,
+                                        onClick = { onUpdateNavigationConfig(navigationConfig.copy(style = style)) }
+                                    )
+                                }
+                            }
+
+                            Text("Navigation Bar Background", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(NavBarBackgroundStyle.entries) { bgStyle ->
+                                    GlassPillChip(
+                                        label = bgStyle.label,
+                                        selected = navigationConfig.backgroundStyle == bgStyle,
+                                        onClick = { onUpdateNavigationConfig(navigationConfig.copy(backgroundStyle = bgStyle)) }
+                                    )
+                                }
+                            }
+
+                            Text("Active Icon Appearance", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
+                            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                items(NavActiveIconStyle.entries) { iconStyle ->
+                                    GlassPillChip(
+                                        label = iconStyle.label,
+                                        selected = navigationConfig.activeIconStyle == iconStyle,
+                                        onClick = { onUpdateNavigationConfig(navigationConfig.copy(activeIconStyle = iconStyle)) }
+                                    )
+                                }
+                            }
+
+                            StudioSlider(
+                                label = "Bar Transparency",
+                                valueText = "${(navigationConfig.transparency * 100).toInt()}%",
+                                value = navigationConfig.transparency,
+                                range = 0.12f..0.95f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(transparency = it)) }
+                            )
+                            StudioSlider(
+                                label = "Glass Blur Intensity",
+                                valueText = "${(navigationConfig.blurIntensity * 100).toInt()}%",
+                                value = navigationConfig.blurIntensity,
+                                range = 0f..1f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(blurIntensity = it)) }
+                            )
+                            StudioSlider(
+                                label = "Corner Radius",
+                                valueText = "${navigationConfig.cornerRadiusDp.toInt()} dp",
+                                value = navigationConfig.cornerRadiusDp,
+                                range = 0f..36f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(cornerRadiusDp = it)) }
+                            )
+                            StudioSlider(
+                                label = "Navigation Bar Height",
+                                valueText = "${navigationConfig.heightDp.toInt()} dp",
+                                value = navigationConfig.heightDp,
+                                range = 54f..86f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(heightDp = it)) }
+                            )
+                            StudioSlider(
+                                label = "Indicator Size",
+                                valueText = "${(navigationConfig.indicatorScale * 100).toInt()}%",
+                                value = navigationConfig.indicatorScale,
+                                range = 0.72f..1.18f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(indicatorScale = it)) }
+                            )
+                            StudioSlider(
+                                label = "Indicator Animation Speed",
+                                valueText = String.format(Locale.US, "%.2fx", navigationConfig.animationSpeed),
+                                value = navigationConfig.animationSpeed,
+                                range = 0.4f..2.0f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(animationSpeed = it)) }
+                            )
+                            StudioSlider(
+                                label = "Glass Reflection Intensity",
+                                valueText = "${(navigationConfig.reflectionIntensity * 100).toInt()}%",
+                                value = navigationConfig.reflectionIntensity,
+                                range = 0f..1f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(reflectionIntensity = it)) }
+                            )
+                            StudioSlider(
+                                label = "Icon Size",
+                                valueText = "${navigationConfig.iconSizeDp.toInt()} dp",
+                                value = navigationConfig.iconSizeDp,
+                                range = 18f..30f,
+                                onValueChange = { onUpdateNavigationConfig(navigationConfig.copy(iconSizeDp = it)) }
+                            )
+
+                            OutlinedButton(
+                                onClick = onResetNavigationConfig,
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Reset Navigation to Default")
+                            }
+                        }
+                    }
                 }
             }
         }
@@ -229,7 +430,7 @@ fun SettingsScreen(
                     onClick = onRescanLibrary,
                     colors = ButtonDefaults.buttonColors(
                         containerColor = tokens.accent,
-                        contentColor = if (tokens.isDark) Color(0xFF0E081A) else Color.White
+                        contentColor = tokens.onAccent
                     ),
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -268,14 +469,17 @@ fun SettingsScreen(
         item(key = "settings_backup") {
             SettingsGroupCard(icon = Icons.Rounded.Backup, title = "Backup & Restore") {
                 Text(
-                    "Export or restore your Theme Studio settings, Home layout, favorites, and custom playlists.",
+                    "Export or restore your Theme Store, Navigation Customization, Home layout, favorites, and custom playlists.",
                     style = MaterialTheme.typography.bodySmall,
                     color = tokens.textSecondary
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     Button(
                         onClick = { exportLauncher.launch("lumina_backup.json") },
-                        colors = ButtonDefaults.buttonColors(containerColor = tokens.accent),
+                        colors = ButtonDefaults.buttonColors(
+                            containerColor = tokens.accent,
+                            contentColor = tokens.onAccent
+                        ),
                         modifier = Modifier.weight(1f)
                     ) {
                         Icon(Icons.Rounded.Backup, contentDescription = null, modifier = Modifier.size(16.dp))
@@ -320,7 +524,7 @@ private fun SettingsGroupCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(icon, contentDescription = null, tint = tokens.accent, modifier = Modifier.size(22.dp))
                 Spacer(Modifier.width(10.dp))
-                Text(title, style = MaterialTheme.typography.titleMedium)
+                Text(title, style = MaterialTheme.typography.titleMedium, color = tokens.textPrimary)
             }
             content()
         }
@@ -333,7 +537,7 @@ private fun PermissionRow(
     granted: Boolean,
     onAction: () -> Unit
 ) {
-    val statusColor = if (granted) Color(0xFF3EF2B6) else Color(0xFFFF7597)
+    val statusColor = if (granted) Color(0xFF10B981) else Color(0xFFF43F5E)
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.CenterVertically,

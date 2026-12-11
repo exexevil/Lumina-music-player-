@@ -25,6 +25,7 @@ import com.example.model.VisualizerStyle
 import com.example.model.WidgetSettings
 import com.example.theme.BackupPlaylist
 import com.example.theme.LuminaBackupPayload
+import com.example.theme.NavigationConfig
 import com.example.theme.ThemeConfig
 import com.example.theme.ThemePreset
 import com.example.widget.WidgetStateStore
@@ -78,6 +79,9 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
     private val _themeConfig = MutableStateFlow(ThemeConfig())
     val themeConfig: StateFlow<ThemeConfig> = _themeConfig.asStateFlow()
 
+    private val _navigationConfig = MutableStateFlow(NavigationConfig())
+    val navigationConfig: StateFlow<NavigationConfig> = _navigationConfig.asStateFlow()
+
     val profileName: StateFlow<String> = themeRepository.profileNameFlow
         .stateIn(viewModelScope, SharingStarted.Eagerly, "Listener")
 
@@ -100,6 +104,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         .stateIn(viewModelScope, SharingStarted.Eagerly, WidgetSettings())
 
     private var themePersistJob: Job? = null
+    private var navPersistJob: Job? = null
     private var audioPersistJob: Job? = null
     private var visualizerPersistJob: Job? = null
 
@@ -176,6 +181,11 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         viewModelScope.launch {
             themeRepository.themeConfigFlow.collect { stored ->
                 if (themePersistJob?.isActive != true) _themeConfig.value = stored
+            }
+        }
+        viewModelScope.launch {
+            themeRepository.navigationConfigFlow.collect { stored ->
+                if (navPersistJob?.isActive != true) _navigationConfig.value = stored
             }
         }
         viewModelScope.launch {
@@ -466,6 +476,25 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
         }
     }
 
+    fun updateNavigationConfig(config: NavigationConfig) {
+        _navigationConfig.value = config
+        navPersistJob?.cancel()
+        navPersistJob = viewModelScope.launch {
+            delay(120L)
+            themeRepository.updateNavigationConfig(config)
+        }
+    }
+
+    fun resetNavigationConfig() {
+        val defaults = NavigationConfig()
+        _navigationConfig.value = defaults
+        navPersistJob?.cancel()
+        navPersistJob = viewModelScope.launch {
+            themeRepository.updateNavigationConfig(defaults)
+        }
+        _toastMessage.value = "Navigation reset to defaults"
+    }
+
     fun updateProfile(name: String, avatarUri: String?) {
         viewModelScope.launch {
             themeRepository.updateProfile(name, avatarUri)
@@ -675,6 +704,7 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
                     }
                     val payload = LuminaBackupPayload(
                         themeConfig = themeConfig.value,
+                        navigationConfig = navigationConfig.value,
                         homeSections = homeSections.value,
                         profileName = profileName.value,
                         visualizerStyle = visualizerSettings.value.style.name,
@@ -705,11 +735,14 @@ class MusicPlayerViewModel(application: Application) : AndroidViewModel(applicat
                         ?: error("Empty backup file")
                     val payload = json.decodeFromString<LuminaBackupPayload>(raw)
                     themePersistJob?.cancel()
+                    navPersistJob?.cancel()
                     audioPersistJob?.cancel()
                     visualizerPersistJob?.cancel()
 
                     _themeConfig.value = payload.themeConfig
                     themeRepository.updateThemeConfig(payload.themeConfig)
+                    _navigationConfig.value = payload.navigationConfig
+                    themeRepository.updateNavigationConfig(payload.navigationConfig)
                     themeRepository.updateHomeSections(payload.homeSections)
                     themeRepository.updateProfile(payload.profileName, profileAvatarUri.value)
 
