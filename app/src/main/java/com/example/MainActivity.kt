@@ -818,6 +818,7 @@ fun LuminaRootApp(
                                         onToggleFavorite = {
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
                                         },
+                                        onDismiss = { miniPlayerDismissed = true },
                                         settings = miniPlayerSettings
                                     )
                                     if (barIsBottom) {
