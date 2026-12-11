@@ -183,54 +183,24 @@ fun NowPlayingScreen(
         }
     }
 
-    Column(
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer { translationY = playerTranslationY?.value ?: 0f }
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp, vertical = 12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        // Dedicated drag handle keeps the dismiss gesture away from lyrics, seek bars and controls.
-        Box(
+        Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .height(22.dp)
-                .pointerInput(Unit) {
-                    var dragY = 0f
-                    val velocityTracker = VelocityTracker()
-                    detectDragGestures(
-                        onDragStart = {
-                            dragY = 0f
-                            velocityTracker.resetTracking()
-                        },
-                        onDragEnd = {
-                            pullDownDragCallback.value?.invoke(dragY, velocityTracker.calculateVelocity().y, true, false)
-                        },
-                        onDragCancel = {
-                            pullDownDragCallback.value?.invoke(dragY, 0f, true, true)
-                        }
-                    ) { change, amount ->
-                        dragY += amount.y
-                        velocityTracker.addPosition(change.uptimeMillis, change.position)
-                        pullDownDragCallback.value?.invoke(dragY, 0f, false, false)
-                        change.consume()
-                    }
-                },
-            contentAlignment = Alignment.Center
+                .fillMaxSize()
+                .statusBarsPadding()
+                .navigationBarsPadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(
-                modifier = Modifier
-                    .width(38.dp)
-                    .height(4.dp)
-                    .clip(RoundedCornerShape(50))
-                    .background(tokens.textSecondary.copy(alpha = 0.34f))
-            )
-        }
+            // Keep the scrollable content clear of the fixed drag handle.
+            Spacer(Modifier.height(22.dp))
 
-        // Top Header
+            // Top Header
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -633,6 +603,44 @@ fun NowPlayingScreen(
                     Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = "Playback queue", tint = tokens.textPrimary)
                 }
             }
+        }
+        // Fixed top handle remains available even when lyrics/content is scrolled.
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .height(22.dp)
+                .pointerInput(Unit) {
+                    var dragY = 0f
+                    val velocityTracker = VelocityTracker()
+                    detectDragGestures(
+                        onDragStart = {
+                            dragY = 0f
+                            velocityTracker.resetTracking()
+                        },
+                        onDragEnd = {
+                            pullDownDragCallback.value?.invoke(dragY, velocityTracker.calculateVelocity().y, true, false)
+                        },
+                        onDragCancel = {
+                            pullDownDragCallback.value?.invoke(dragY, 0f, true, true)
+                        }
+                    ) { change, amount ->
+                        dragY += amount.y
+                        velocityTracker.addPosition(change.uptimeMillis, change.position)
+                        pullDownDragCallback.value?.invoke(dragY, 0f, false, false)
+                        change.consume()
+                    }
+                },
+            contentAlignment = Alignment.Center
+        ) {
+            Box(
+                modifier = Modifier
+                    .width(38.dp)
+                    .height(4.dp)
+                    .clip(RoundedCornerShape(50))
+                    .background(tokens.textSecondary.copy(alpha = 0.34f))
+            )
         }
     }
 
