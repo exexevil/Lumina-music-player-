@@ -254,6 +254,8 @@ fun GlassCard(
     onClick: (() -> Unit)? = null,
     highlightAccent: Boolean = false,
     contentPadding: PaddingValues = PaddingValues(0.dp),
+    surfaceColorOverride: Color? = null,
+    surfaceBrushOverride: Brush? = null,
     content: @Composable BoxScope.() -> Unit
 ) {
     val tokens = LocalLuminaTheme.current
@@ -336,14 +338,14 @@ fun GlassCard(
     Surface(
         modifier = surfaceModifier,
         shape = shape,
-        color = surfaceColor,
+        color = surfaceColorOverride ?: if (surfaceBrushOverride != null) Color.Transparent else surfaceColor,
         border = BorderStroke(if (highlightAccent) 1.25.dp else 1.dp, borderBrush),
         tonalElevation = 0.dp
     ) {
         Box(
             modifier = Modifier
                 .background(
-                    Brush.linearGradient(
+                    surfaceBrushOverride ?: Brush.linearGradient(
                         colors = listOf(
                             Color.White.copy(alpha = if (tokens.isDark) 0.10f else 0.42f),
                             Color.White.copy(alpha = if (tokens.isDark) 0.03f else 0.14f),
