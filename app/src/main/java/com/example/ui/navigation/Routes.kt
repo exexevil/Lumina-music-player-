@@ -40,3 +40,6 @@ data class FolderDetailRoute(val folderPath: String, val folderName: String)
 
 @Serializable
 data class GenreDetailRoute(val genreName: String)
+
+@Serializable
+object FrontUiEditorRoute
