@@ -313,7 +313,9 @@ fun LuminaRootApp(
         else -> TopTab.HOME
     }
 
-    var miniPlayerDismissed by remember { mutableStateOf(false) }\n    LaunchedEffect(playerSnapshot.currentSong?.id) { miniPlayerDismissed = false }\n    val hasMiniPlayer = playerSnapshot.currentSong != null && !miniPlayerDismissed
+    var miniPlayerDismissed by remember { mutableStateOf(false) }
+    LaunchedEffect(playerSnapshot.currentSong?.id) { miniPlayerDismissed = false }
+    val hasMiniPlayer = playerSnapshot.currentSong != null && !miniPlayerDismissed
     val barVisible = showChrome && !useNavigationRail && navigationConfig.isVisible
     val barIsTop = barVisible && navigationConfig.position == NavBarPosition.TOP
     val barIsBottom = barVisible && navigationConfig.position == NavBarPosition.BOTTOM
