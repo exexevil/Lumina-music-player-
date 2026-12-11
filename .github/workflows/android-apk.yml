@@ -55,16 +55,26 @@ jobs:
           java-version: '21'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          packages: |
+            platform-tools
+            platforms;android-36.1
+            build-tools;36.0.0
 
-      - name: Accept Android SDK licenses and install required components
+      - name: Verify Android SDK environment
         shell: bash
         run: |
           set -euo pipefail
-          set +o pipefail
-          yes | sdkmanager --licenses > /dev/null
-          set -o pipefail
-          sdkmanager "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+          echo "ANDROID_HOME=${ANDROID_HOME:-}"
+          echo "ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-}"
+          echo "PATH=${PATH}"
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          test -n "${SDK_DIR}"
+          test -d "${SDK_DIR}/platforms/android-36.1"
+          test -d "${SDK_DIR}/build-tools/36.0.0"
+          test -d "${SDK_DIR}/platform-tools"
+          command -v sdkmanager
 
       - name: Set up Gradle caching
         uses: gradle/actions/setup-gradle@v4
@@ -128,11 +138,12 @@ jobs:
           test -x "${APKSIGNER}"
 
           BADGING=$("${AAPT2}" dump badging "${APK_PATH}")
-          echo "${BADGING}" | head -n 5
+          PKG_LINE=$(printf '%s\n' "${BADGING}" | grep -m1 '^package:')
+          echo "${PKG_LINE}"
 
-          PKG_NAME=$(echo "${BADGING}" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)
-          VER_CODE=$(echo "${BADGING}" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | head -n 1)
-          VER_NAME=$(echo "${BADGING}" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)
+          PKG_NAME=$(printf '%s\n' "${PKG_LINE}" | sed -n "s/^package: name='\([^']*\)'.*/\1/p")
+          VER_CODE=$(printf '%s\n' "${PKG_LINE}" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p")
+          VER_NAME=$(printf '%s\n' "${PKG_LINE}" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p")
 
           if [ "${PKG_NAME}" != "com.aistudio.lumina.kxmpzq" ]; then
             echo "ERROR: Unexpected package name '${PKG_NAME}' (expected com.aistudio.lumina.kxmpzq)"
