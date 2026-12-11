@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import androidx.datastore.preferences.core.booleanPreferencesKey
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
@@ -37,6 +38,12 @@ object WidgetStateStore {
     val KEY_SHOW_ART = booleanPreferencesKey("widget_show_art")
     val KEY_SHOW_PROGRESS = booleanPreferencesKey("widget_show_progress")
     val KEY_ROUNDED = booleanPreferencesKey("widget_rounded")
+    val KEY_SHOW_ARTIST = booleanPreferencesKey("widget_show_artist")
+    val KEY_SHOW_PLAYBACK_MODES = booleanPreferencesKey("widget_show_playback_modes")
+    val KEY_BG_OPACITY = floatPreferencesKey("widget_bg_opacity")
+    val KEY_CORNER_RADIUS = floatPreferencesKey("widget_corner_radius")
+    val KEY_SHUFFLE = booleanPreferencesKey("widget_shuffle")
+    val KEY_REPEAT_MODE = intPreferencesKey("widget_repeat_mode")
     val KEY_REVISION = longPreferencesKey("widget_revision")
 
     suspend fun pushPlaybackSnapshot(
@@ -85,6 +92,16 @@ object WidgetStateStore {
                         prefs[KEY_SHOW_ART] = widgetSettings.showArtwork
                         prefs[KEY_SHOW_PROGRESS] = widgetSettings.showProgress
                         prefs[KEY_ROUNDED] = widgetSettings.roundedCorners
+                        prefs[KEY_SHOW_ARTIST] = widgetSettings.showArtist
+                        prefs[KEY_SHOW_PLAYBACK_MODES] = widgetSettings.showPlaybackModes
+                        prefs[KEY_BG_OPACITY] = widgetSettings.backgroundOpacity.coerceIn(0f, 1f)
+                        prefs[KEY_CORNER_RADIUS] = widgetSettings.cornerRadiusDp.coerceIn(0f, 36f)
+                        prefs[KEY_SHUFFLE] = snapshot.shuffleEnabled
+                        prefs[KEY_REPEAT_MODE] = when (snapshot.repeatMode) {
+                            com.example.model.RepeatModeState.ALL -> 1
+                            com.example.model.RepeatModeState.ONE -> 2
+                            else -> 0
+                        }
                         prefs[KEY_REVISION] = rev
                     }
                     instance.update(context, glanceId)

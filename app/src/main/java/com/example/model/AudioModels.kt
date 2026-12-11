@@ -168,5 +168,9 @@ data class WidgetSettings(
     val showArtwork: Boolean = true,
     val showProgress: Boolean = true,
     val matchAppTheme: Boolean = true,
-    val roundedCorners: Boolean = true
+    val roundedCorners: Boolean = true,
+    val showArtist: Boolean = true,
+    val showPlaybackModes: Boolean = true,
+    val backgroundOpacity: Float = 0.84f,
+    val cornerRadiusDp: Float = 24f
 )

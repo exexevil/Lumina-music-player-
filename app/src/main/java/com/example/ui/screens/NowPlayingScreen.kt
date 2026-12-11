@@ -162,17 +162,6 @@ fun NowPlayingScreen(
     var showSleepSheet by remember { mutableStateOf(false) }
     var showEqSheet by remember { mutableStateOf(false) }
 
-    // A lightweight entrance reveal for the full player. Navigation handles the
-    // page transition; this coordinates the player content without changing its layout.
-    val reducedMotion = tokens.config.reducedAnimations || tokens.config.animationIntensity < 0.05f
-    var playerEntered by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) { playerEntered = true }
-    val playerEntryProgress by animateFloatAsState(
-        targetValue = if (playerEntered) 1f else 0.94f,
-        animationSpec = tween(durationMillis = if (reducedMotion) 1 else 240),
-        label = "now_playing_entry"
-    )
-
     val lrcPicker = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
     ) { uri ->
@@ -191,12 +180,6 @@ fun NowPlayingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .graphicsLayer {
-                alpha = playerEntryProgress
-                scaleX = playerEntryProgress
-                scaleY = playerEntryProgress
-                translationY = (1f - playerEntryProgress) * 36.dp.toPx()
-            }
             .statusBarsPadding()
             .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
