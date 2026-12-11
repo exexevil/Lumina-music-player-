@@ -249,7 +249,7 @@ fun FrontUiEditorScreen(
                         }
                         commit(next)
                     },
-                    border = androidx.compose.foundation.BorderStroke(1.dp, if (active) tokens.accent else tokens.outline),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, if (active) tokens.accent else tokens.glassBorderColor),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp)
                 ) { Text(preset, color = if (active) tokens.accent else tokens.textPrimary) }
             }
@@ -311,12 +311,24 @@ fun FrontUiEditorScreen(
             EditorSlider("Sticker opacity", selectedSticker.opacity, 0.2f..1f, "${(selectedSticker.opacity * 100).toInt()}%") {
                 commit(draft.copy(stickers = draft.stickers.map { if (it.id == selectedSticker.id) it.copy(opacity = it) else it }))
             }
+            EditorSlider("Sticker rotation", selectedSticker.rotation, -45f..45f, "${selectedSticker.rotation.toInt()}°") {
+                commit(draft.copy(stickers = draft.stickers.map { if (it.id == selectedSticker.id) it.copy(rotation = it) else it }))
+            }
             Row {
                 TextButton(onClick = {
                     val copy = selectedSticker.copy(id = "${System.nanoTime()}", x = (selectedSticker.x + 0.06f).coerceAtMost(0.94f))
                     commit(draft.copy(stickers = draft.stickers + copy))
                     selectedStickerId = copy.id
                 }) { Icon(Icons.Rounded.ContentCopy, contentDescription = null); Text("Duplicate") }
+                TextButton(onClick = {
+                    val list = draft.stickers.toMutableList()
+                    val index = list.indexOfFirst { it.id == selectedSticker.id }
+                    if (index >= 0 && index < list.lastIndex) {
+                        val item = list.removeAt(index)
+                        list.add(item)
+                        commit(draft.copy(stickers = list))
+                    }
+                }) { Text("Bring forward") }
                 TextButton(onClick = {
                     commit(draft.copy(stickers = draft.stickers.filterNot { it.id == selectedSticker.id }))
                     selectedStickerId = null
