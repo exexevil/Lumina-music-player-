@@ -476,7 +476,7 @@ fun FloatingGlassBottomBar(
                             isWhiteGlass && !isBarVisuallyDark -> Brush.linearGradient(
                                 listOf(
                                     Color.White.copy(alpha = 0.96f),
-                                    Color(0xFFF1F5F9).copy(alpha = 0.88f)
+                                    Color(0xFFF1F5F9).copy(alpha = 0.94f)
                                 )
                             )
                             isBarVisuallyDark -> Brush.linearGradient(
@@ -861,7 +861,10 @@ fun MiniPlayerBar(
                         if (settings.showArtist) {
                             Text(
                                 text = song.artist,
-                                style = MaterialTheme.typography.bodySmall.copy(fontSize = settings.artistSizeSp.sp),
+                                style = MaterialTheme.typography.bodySmall.copy(
+                                    fontSize = settings.artistSizeSp.sp,
+                                    fontWeight = FontWeight.Medium
+                                ),
                                 color = artistTextColor,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
