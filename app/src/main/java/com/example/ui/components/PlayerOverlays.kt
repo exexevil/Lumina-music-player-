@@ -476,7 +476,7 @@ fun FloatingGlassBottomBar(
                             isWhiteGlass && !isBarVisuallyDark -> Brush.linearGradient(
                                 listOf(
                                     Color.White.copy(alpha = 0.96f),
-                                    Color(0xFFF1F5F9).copy(alpha = 0.94f)
+                                    Color(0xFFF1F5F9).copy(alpha = 0.88f)
                                 )
                             )
                             isBarVisuallyDark -> Brush.linearGradient(
