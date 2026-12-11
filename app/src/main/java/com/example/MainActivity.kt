@@ -81,6 +81,7 @@ import com.example.ui.theme.LocalLuminaTheme
 import com.example.ui.navigation.AlbumDetailRoute
 import com.example.ui.navigation.ArtistDetailRoute
 import com.example.ui.navigation.FilesRoute
+import com.example.ui.navigation.FrontUiEditorRoute
 import com.example.ui.navigation.FolderDetailRoute
 import com.example.ui.navigation.GenreDetailRoute
 import com.example.ui.navigation.HomeRoute
@@ -92,6 +93,7 @@ import com.example.ui.navigation.SettingsRoute
 import com.example.ui.navigation.ThemeStudioRoute
 import com.example.ui.navigation.VisualizerRoute
 import com.example.ui.screens.FileManagerScreen
+import com.example.ui.screens.FrontUiEditorScreen
 import com.example.ui.screens.HomeScreen
 import com.example.ui.screens.LibraryScreen
 import com.example.ui.screens.NowPlayingScreen
@@ -157,6 +159,7 @@ fun LuminaRootApp(
     val profileName by viewModel.profileName.collectAsStateWithLifecycle()
     val profileAvatarUri by viewModel.profileAvatarUri.collectAsStateWithLifecycle()
     val homeSections by viewModel.homeSections.collectAsStateWithLifecycle()
+    val frontUiCustomization by viewModel.frontUiCustomization.collectAsStateWithLifecycle()
     val library by viewModel.libraryState.collectAsStateWithLifecycle()
     val playerSnapshot by viewModel.playerSnapshot.collectAsStateWithLifecycle()
     val visualizerFrame by viewModel.visualizerFrame.collectAsStateWithLifecycle()
@@ -451,6 +454,7 @@ fun LuminaRootApp(
                                 library = library,
                                 permissions = permissions,
                                 homeSections = homeSections,
+                                frontUiCustomization = frontUiCustomization,
                                 recentlyPlayed = recentlyPlayed,
                                 recentlyAdded = recentlyAdded,
                                 mostPlayed = mostPlayed,
@@ -541,6 +545,7 @@ fun LuminaRootApp(
                                 onOpenThemeStudio = { navController.navigate(ThemeStudioRoute) },
                                 onOpenVisualizer = { navController.navigate(VisualizerRoute) },
                                 onOpenFiles = { navController.navigate(FilesRoute) },
+                                onOpenFrontUiEditor = { navController.navigate(FrontUiEditorRoute) },
                                 onUpdateThemeConfig = viewModel::updateThemeConfig,
                                 onUpdateNavigationConfig = viewModel::updateNavigationConfig,
                                 onResetNavigationConfig = viewModel::resetNavigationConfig,
@@ -558,6 +563,17 @@ fun LuminaRootApp(
                                 onExportBackup = viewModel::exportBackupToUri,
                                 onImportBackup = viewModel::importBackupFromUri,
                                 bottomContentPadding = listBottomPadding
+                            )
+                        }
+
+                        composable<FrontUiEditorRoute> {
+                            FrontUiEditorScreen(
+                                savedSettings = frontUiCustomization,
+                                onApply = { settings ->
+                                    viewModel.updateFrontUiCustomization(settings)
+                                    navController.popBackStack()
+                                },
+                                onCancel = { navController.popBackStack() }
                             )
                         }
 
