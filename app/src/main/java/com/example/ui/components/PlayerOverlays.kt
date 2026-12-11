@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -108,6 +109,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import com.example.model.PlayerSnapshot
 import com.example.model.Song
 import com.example.theme.NavActiveIconStyle
@@ -718,6 +720,7 @@ fun MiniPlayerBar(
     onOpenNowPlaying: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
+    onPrevious: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -734,6 +737,29 @@ fun MiniPlayerBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
+            .pointerInput(song.id) {
+                var dragX = 0f
+                var dragY = 0f
+                val threshold = 56.dp.toPx()
+                detectDragGestures(
+                    onDragStart = { dragX = 0f; dragY = 0f },
+                    onDragEnd = {
+                        when {
+                            abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
+                                if (dragY < 0f) onOpenNowPlaying()
+                            }
+                            abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
+                                if (dragX < 0f) onNext() else onPrevious()
+                            }
+                        }
+                    },
+                    onDragCancel = { dragX = 0f; dragY = 0f }
+                ) { change, amount ->
+                    dragX += amount.x
+                    dragY += amount.y
+                    change.consume()
+                }
+            }
             .testTag("mini_player_bar"),
         cornerRadius = 24.dp,
         highlightAccent = true,
