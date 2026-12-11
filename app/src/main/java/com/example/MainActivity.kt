@@ -800,6 +800,7 @@ fun LuminaRootApp(
                                         onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
                                         onTogglePlayPause = viewModel.playbackController::togglePlayPause,
                                         onNext = viewModel.playbackController::skipNext,
+                                        onPrevious = viewModel.playbackController::skipPrevious,
                                         onToggleFavorite = {
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
                                         }
