@@ -723,6 +723,7 @@ fun MiniPlayerBar(
     onNext: () -> Unit,
     onPrevious: () -> Unit,
     onToggleFavorite: () -> Unit,
+    onDismiss: () -> Unit = {},
     settings: MiniPlayerSettings = MiniPlayerSettings(),
     modifier: Modifier = Modifier
 ) {
@@ -756,7 +757,7 @@ fun MiniPlayerBar(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = if (settings.layout == "FLOATING") 22.dp else 16.dp)
-            .height(settings.heightDp.dp)
+            .height(when (settings.layout) { "COMPACT" -> minOf(settings.heightDp, 68f).dp; "EXPANDED" -> maxOf(settings.heightDp, 92f).dp; else -> settings.heightDp.dp })
             .testTag("mini_player_bar"),
         cornerRadius = settings.cornerRadiusDp.dp,
         highlightAccent = settings.background == "GLASS" || settings.background == "DYNAMIC_ART",
@@ -783,7 +784,7 @@ fun MiniPlayerBar(
                                 onDragEnd = {
                                     when {
                                         abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
-                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()
+                                            if (dragY < 0f && settings.swipeUpEnabled) onOpenNowPlaying()\n                                            else if (dragY > 0f && settings.swipeDownEnabled) onDismiss()
                                         }
                                         abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
                                             if (dragX < 0f && settings.swipeLeftEnabled) onNext() else if (dragX > 0f && settings.swipeRightEnabled) onPrevious()
@@ -823,7 +824,7 @@ fun MiniPlayerBar(
                             .clip(RoundedCornerShape(8.dp))
                             .background(
                                 (if (tokens.isDark) Color(0xFF10141D) else Color(0xFFF8FAFC))
-                                    .copy(alpha = if (settings.background == "TRANSPARENT" || settings.background == "DYNAMIC_ART") 0.72f else 0.38f)
+                                    .copy(alpha = 0.88f)
                             )
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                         verticalArrangement = Arrangement.Center
