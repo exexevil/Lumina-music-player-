@@ -4,7 +4,12 @@ import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -19,6 +24,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Backup
@@ -390,13 +396,14 @@ fun SettingsScreen(
                 Text("Custom Background Color", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(listOf(0xFF20242E, 0xFF0F172A, 0xFF1E3A8A, 0xFF164E63, 0xFF3B1D5A, 0xFFF1F5F9).map { it.toLong() }) { argb ->
-                        Surface(
-                            modifier = Modifier.size(34.dp),
-                            shape = RoundedCornerShape(50),
-                            color = Color(argb),
-                            border = androidx.compose.foundation.BorderStroke(2.dp, if (miniPlayerSettings.customBackgroundArgb == argb) tokens.accent else tokens.glassBorderColor),
-                            onClick = { onUpdateMiniPlayerSettings(miniPlayerSettings.copy(customBackgroundArgb = argb, background = "SOLID")) }
-                        ) {}
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .clip(CircleShape)
+                                .background(Color(argb))
+                                .border(2.dp, if (miniPlayerSettings.customBackgroundArgb == argb) tokens.accent else tokens.glassBorderColor, CircleShape)
+                                .clickable { onUpdateMiniPlayerSettings(miniPlayerSettings.copy(customBackgroundArgb = argb, background = "SOLID")) }
+                        )
                     }
                 }
                 StudioSlider("Height", "${miniPlayerSettings.heightDp.toInt()} dp", miniPlayerSettings.heightDp, 64f..112f) {
