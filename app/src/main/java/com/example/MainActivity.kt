@@ -675,6 +675,7 @@ fun LuminaRootApp(
                                 miniPlayerSettings = miniPlayerSettings,
                                 permissions = permissions,
                                 songCount = library.songs.size,
+                                isPlaybackActive = playerSnapshot.isPlaying,
                                 onOpenThemeStudio = { navController.navigate(ThemeStudioRoute) },
                                 onOpenVisualizer = { navController.navigate(VisualizerRoute) },
                                 onOpenFiles = { navController.navigate(FilesRoute) },
