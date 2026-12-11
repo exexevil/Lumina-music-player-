@@ -395,7 +395,7 @@ fun SettingsScreen(
                 }
                 Text("Custom Background Color", style = MaterialTheme.typography.labelLarge, color = tokens.textPrimary)
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(listOf(0xFF20242E, 0xFF0F172A, 0xFF1E3A8A, 0xFF164E63, 0xFF3B1D5A, 0xFFF1F5F9).map { it.toLong() }) { argb ->
+                    items(listOf(0xFF20242EL, 0xFF0F172AL, 0xFF1E3A8AL, 0xFF164E63L, 0xFF3B1D5AL, 0xFFF1F5F9L)) { argb ->
                         Box(
                             modifier = Modifier
                                 .size(34.dp)
