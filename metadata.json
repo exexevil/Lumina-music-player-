@@ -1,0 +1,6 @@
+{
+  "name": "Lumina",
+  "description": "Offline glassmorphism music player with Media3 playback, real-time audio visualizer, file manager, synced lyrics, Theme Studio, and home screen widgets.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

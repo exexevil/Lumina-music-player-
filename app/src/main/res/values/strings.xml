@@ -1,0 +1,18 @@
+<resources>
+    <string name="app_name">Lumina</string>
+    <string name="widget_small_desc">Compact glass player widget with play, pause, and skip controls</string>
+    <string name="widget_medium_desc">Medium frosted glass player widget with artwork and playback info</string>
+    <string name="widget_large_desc">Large album artwork player widget with full playback controls</string>
+    <string name="widget_anime_desc">Premium anime-inspired neon glass music widget</string>
+    <string name="playback_channel_name">Music Playback</string>
+    <string name="playback_channel_desc">Persistent controls for offline music playback</string>
+    <string name="notif_shuffle_on">Shuffle On</string>
+    <string name="notif_shuffle_off">Shuffle Off</string>
+    <string name="notif_repeat_off">Repeat Off</string>
+    <string name="notif_repeat_all">Repeat All</string>
+    <string name="notif_repeat_one">Repeat One</string>
+    <string name="nav_home">Home</string>
+    <string name="nav_library">Library</string>
+    <string name="nav_files">Files</string>
+    <string name="nav_settings">Settings</string>
+</resources>

@@ -1,0 +1,214 @@
+name: Build Android APK
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - 'v*'
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+    inputs:
+      publish_release:
+        description: 'Publish generated APK to GitHub Releases'
+        required: false
+        type: boolean
+        default: false
+      release_tag:
+        description: 'Release tag name (used only when publishing a manual release)'
+        required: false
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build & Validate Debug APK
+    runs-on: ubuntu-latest
+    outputs:
+      apk_filename: ${{ steps.validate_apk.outputs.apk_filename }}
+      version_label: ${{ steps.validate_apk.outputs.version_label }}
+      version_name: ${{ steps.validate_apk.outputs.version_name }}
+      version_code: ${{ steps.validate_apk.outputs.version_code }}
+      release_tag: ${{ steps.validate_apk.outputs.release_tag }}
+      artifact_name: lumina-apk-${{ steps.validate_apk.outputs.version_label }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Accept Android SDK licenses and install required components
+        shell: bash
+        run: |
+          set -euo pipefail
+          set +o pipefail
+          yes | sdkmanager --licenses > /dev/null
+          set -o pipefail
+          sdkmanager "platform-tools" "platforms;android-36.1" "build-tools;36.0.0"
+
+      - name: Set up Gradle caching
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Prepare debug signing keystore
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f debug.keystore.base64 ]; then
+            base64 -d debug.keystore.base64 > debug.keystore
+            echo "Decoded debug.keystore from debug.keystore.base64"
+          elif [ ! -f debug.keystore ]; then
+            keytool -genkeypair -v -keystore debug.keystore \
+              -storepass android -alias androiddebugkey -keypass android \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+            echo "Generated fallback debug.keystore"
+          fi
+          test -s debug.keystore
+
+      - name: Verify Gradle wrapper and toolchain
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          test -f gradle/wrapper/gradle-wrapper.jar
+          test -f gradle/wrapper/gradle-wrapper.properties
+          ./gradlew --version --no-daemon
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon
+
+      - name: Build Debug APK
+        run: ./gradlew assembleDebug --no-daemon
+
+      - name: Locate and validate generated APK
+        id: validate_apk
+        env:
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_PATH=$(find app/build/outputs/apk/debug -maxdepth 2 -type f -name "*.apk" | head -n 1)
+          if [ -z "${APK_PATH}" ] || [ ! -f "${APK_PATH}" ]; then
+            echo "ERROR: No debug APK found under app/build/outputs/apk/debug"
+            exit 1
+          fi
+          if [ ! -s "${APK_PATH}" ]; then
+            echo "ERROR: Generated APK is empty: ${APK_PATH}"
+            exit 1
+          fi
+
+          echo "Found APK: ${APK_PATH} ($(stat -c%s "${APK_PATH}") bytes)"
+          unzip -tq "${APK_PATH}"
+
+          ANDROID_SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          AAPT2=$(find "${ANDROID_SDK_DIR}/build-tools" -name "aapt2" | sort -V | tail -n 1)
+          APKSIGNER=$(find "${ANDROID_SDK_DIR}/build-tools" -name "apksigner" | sort -V | tail -n 1)
+
+          test -x "${AAPT2}"
+          test -x "${APKSIGNER}"
+
+          BADGING=$("${AAPT2}" dump badging "${APK_PATH}")
+          echo "${BADGING}" | head -n 5
+
+          PKG_NAME=$(echo "${BADGING}" | sed -n "s/^package: name='\([^']*\)'.*/\1/p" | head -n 1)
+          VER_CODE=$(echo "${BADGING}" | sed -n "s/.*versionCode='\([^']*\)'.*/\1/p" | head -n 1)
+          VER_NAME=$(echo "${BADGING}" | sed -n "s/.*versionName='\([^']*\)'.*/\1/p" | head -n 1)
+
+          if [ "${PKG_NAME}" != "com.aistudio.lumina.kxmpzq" ]; then
+            echo "ERROR: Unexpected package name '${PKG_NAME}' (expected com.aistudio.lumina.kxmpzq)"
+            exit 1
+          fi
+
+          "${APKSIGNER}" verify --print-certs "${APK_PATH}"
+
+          SHORT_SHA="${GITHUB_SHA::7}"
+          if [[ "${GITHUB_REF:-}" == refs/tags/* ]]; then
+            RELEASE_TAG="${GITHUB_REF_NAME}"
+            VERSION_LABEL="${GITHUB_REF_NAME}"
+          elif [ -n "${INPUT_RELEASE_TAG}" ]; then
+            RELEASE_TAG="${INPUT_RELEASE_TAG}"
+            VERSION_LABEL="${INPUT_RELEASE_TAG}"
+          else
+            RELEASE_TAG="v${VER_NAME}-b${GITHUB_RUN_NUMBER}"
+            VERSION_LABEL="v${VER_NAME}-b${GITHUB_RUN_NUMBER}-${SHORT_SHA}"
+          fi
+          SAFE_VERSION=$(echo "${VERSION_LABEL}" | tr '/: ' '---')
+          APK_FILENAME="Lumina-${SAFE_VERSION}-debug.apk"
+          STAGED_APK="${RUNNER_TEMP}/apk-staging/${APK_FILENAME}"
+
+          mkdir -p "${RUNNER_TEMP}/apk-staging"
+          cp "${APK_PATH}" "${STAGED_APK}"
+
+          echo "raw_apk_path=${APK_PATH}" >> "$GITHUB_OUTPUT"
+          echo "staged_apk_path=${STAGED_APK}" >> "$GITHUB_OUTPUT"
+          echo "apk_filename=${APK_FILENAME}" >> "$GITHUB_OUTPUT"
+          echo "version_label=${SAFE_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${RELEASE_TAG}" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: lumina-apk-${{ steps.validate_apk.outputs.version_label }}
+          path: ${{ steps.validate_apk.outputs.staged_apk_path }}
+          if-no-files-found: error
+          retention-days: 30
+
+  release:
+    name: Publish APK to GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v') || (github.event_name == 'workflow_dispatch' && inputs.publish_release == true)
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Download validated APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ needs.build.outputs.artifact_name }}
+          path: ${{ runner.temp }}/release-artifacts
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG_NAME: ${{ needs.build.outputs.release_tag }}
+          APK_FILENAME: ${{ needs.build.outputs.apk_filename }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK_FILE="${RUNNER_TEMP}/release-artifacts/${APK_FILENAME}"
+          test -s "${APK_FILE}"
+
+          if gh release view "${TAG_NAME}" >/dev/null 2>&1; then
+            gh release upload "${TAG_NAME}" "${APK_FILE}" --clobber
+          else
+            gh release create "${TAG_NAME}" "${APK_FILE}" \
+              --target "${GITHUB_SHA}" \
+              --title "Lumina ${TAG_NAME}" \
+              --generate-notes
+          fi
