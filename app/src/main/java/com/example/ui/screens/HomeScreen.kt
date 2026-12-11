@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -75,6 +76,7 @@ import com.example.data.storage.StoragePermissionState
 import com.example.model.Album
 import com.example.model.Artist
 import com.example.model.HomeSectionConfig
+import com.example.model.FrontUiCustomization
 import com.example.model.HomeSectionType
 import com.example.model.Song
 import com.example.ui.components.ArtworkImage
@@ -95,6 +97,7 @@ fun HomeScreen(
     library: LibrarySnapshot,
     permissions: StoragePermissionState,
     homeSections: List<HomeSectionConfig>,
+    frontUiCustomization: FrontUiCustomization = FrontUiCustomization.default(),
     recentlyPlayed: List<Song>,
     recentlyAdded: List<Song>,
     mostPlayed: List<Song>,
@@ -135,17 +138,17 @@ fun HomeScreen(
             .fillMaxSize()
             .statusBarsPadding(),
         contentPadding = PaddingValues(top = 12.dp, bottom = bottomContentPadding),
-        verticalArrangement = Arrangement.spacedBy(20.dp)
+        verticalArrangement = Arrangement.spacedBy(frontUiCustomization.sectionSpacingDp.dp)
     ) {
         // Header with Profile Avatar, Greeting, Search, Visualizer & Customize
         item(key = "home_header") {
-            Column(modifier = Modifier.padding(horizontal = 20.dp)) {
+            Column(modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp)) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Row(
+                    if (frontUiCustomization.showProfileHeader) Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .clip(RoundedCornerShape(28.dp))
@@ -180,7 +183,7 @@ fun HomeScreen(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = greeting,
+                                text = "$greeting ${frontUiCustomization.headingEmoji}",
                                 style = MaterialTheme.typography.labelLarge,
                                 color = tokens.textSecondary
                             )
@@ -217,13 +220,32 @@ fun HomeScreen(
                 Spacer(Modifier.height(14.dp))
 
                 // Quick Mood/Category Pills (matching reference screenshots)
-                val quickFilters = listOf("All", "Recent", "Favorites", "Top Played", "Albums")
-                LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(quickFilters) { label ->
-                        GlassPillChip(
-                            label = label,
-                            selected = selectedQuickFilter == label,
-                            onClick = { selectedQuickFilter = label }
+                if (frontUiCustomization.showQuickFilters) {
+                    val quickFilters = listOf("All", "Recent", "Favorites", "Top Played", "Albums")
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        items(quickFilters) { label ->
+                            GlassPillChip(
+                                label = label,
+                                selected = selectedQuickFilter == label,
+                                onClick = { selectedQuickFilter = label }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        if (frontUiCustomization.showDecorations && frontUiCustomization.stickers.isNotEmpty()) {
+            item(key = "home_front_stickers") {
+                LazyRow(
+                    modifier = Modifier.padding(horizontal = frontUiCustomization.contentPaddingDp.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    items(frontUiCustomization.stickers, key = { it.id }) { sticker ->
+                        Text(
+                            text = sticker.emoji,
+                            fontSize = (20f * sticker.scale).sp,
+                            modifier = Modifier.alpha(sticker.opacity)
                         )
                     }
                 }
