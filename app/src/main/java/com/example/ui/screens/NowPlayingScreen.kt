@@ -14,6 +14,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -92,6 +93,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -153,6 +155,8 @@ fun NowPlayingScreen(
     val tokens = LocalLuminaTheme.current
     val song = snapshot.currentSong
     var stageMode by remember { mutableStateOf(CenterStageMode.ARTWORK) }
+    var stageDragX by remember { mutableFloatStateOf(0f) }
+    var stageDragY by remember { mutableFloatStateOf(0f) }
     var showQueueSheet by remember { mutableStateOf(false) }
     var showSpeedSheet by remember { mutableStateOf(false) }
     var showSleepSheet by remember { mutableStateOf(false) }
@@ -253,7 +257,42 @@ fun NowPlayingScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .widthIn(max = 420.dp)
-                .aspectRatio(1f),
+                .aspectRatio(1f)
+                .then(
+                    if (stageMode == CenterStageMode.LYRICS) Modifier
+                    else Modifier.pointerInput(snapshot.currentSong?.id, stageMode) {
+                        var dragX = 0f
+                        var dragY = 0f
+                        val threshold = 72.dp.toPx()
+                        detectDragGestures(
+                            onDragStart = { dragX = 0f; dragY = 0f; stageDragX = 0f; stageDragY = 0f },
+                            onDragEnd = {
+                                when {
+                                    abs(dragY) >= threshold && dragY > abs(dragX) * 1.2f -> onBack()
+                                    abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
+                                        if (dragX < 0f) onNext() else onPrevious()
+                                    }
+                                }
+                                stageDragX = 0f
+                                stageDragY = 0f
+                            },
+                            onDragCancel = { stageDragX = 0f; stageDragY = 0f }
+                        ) { change, amount ->
+                            dragX += amount.x
+                            dragY += amount.y
+                            stageDragX = dragX
+                            stageDragY = dragY
+                            change.consume()
+                        }
+                    }
+                )
+                .graphicsLayer {
+                    translationX = stageDragX * 0.16f
+                    translationY = stageDragY * 0.18f
+                    val horizontalProgress = (abs(stageDragX) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                    scaleX = 1f - horizontalProgress * 0.035f
+                    scaleY = 1f - (stageDragY.coerceAtLeast(0f) / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) * 0.08f
+                },
             contentAlignment = Alignment.Center
         ) {
             AnimatedContent(

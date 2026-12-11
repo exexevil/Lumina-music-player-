@@ -25,6 +25,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -410,7 +411,16 @@ fun LuminaRootApp(
                             else {
                                 val src = initialState.destination.route ?: ""
                                 when {
-                                    src.contains("NowPlayingRoute") || src.contains("VisualizerRoute") ->
+                                    src.contains("NowPlayingRoute") ->
+                                        slideOutVertically(
+                                            animationSpec = tween(240, easing = FastOutSlowInEasing)
+                                        ) { it / 3 } +
+                                            scaleOut(
+                                                targetScale = 0.88f,
+                                                animationSpec = tween(240, easing = FastOutSlowInEasing)
+                                            ) +
+                                            fadeOut(tween(210, easing = FastOutSlowInEasing))
+                                    src.contains("VisualizerRoute") ->
                                         slideOutVertically(
                                             animationSpec = tween(220, easing = FastOutSlowInEasing)
                                         ) { it / 5 } + fadeOut(tween(176, easing = FastOutSlowInEasing))
@@ -800,6 +810,7 @@ fun LuminaRootApp(
                                         onOpenNowPlaying = { navController.navigate(NowPlayingRoute) },
                                         onTogglePlayPause = viewModel.playbackController::togglePlayPause,
                                         onNext = viewModel.playbackController::skipNext,
+                                        onPrevious = viewModel.playbackController::skipPrevious,
                                         onToggleFavorite = {
                                             playerSnapshot.currentSong?.let { viewModel.toggleFavorite(it) }
                                         }

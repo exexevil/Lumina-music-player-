@@ -13,6 +13,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -108,6 +109,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import com.example.model.PlayerSnapshot
 import com.example.model.Song
 import com.example.theme.NavActiveIconStyle
@@ -718,11 +720,14 @@ fun MiniPlayerBar(
     onOpenNowPlaying: () -> Unit,
     onTogglePlayPause: () -> Unit,
     onNext: () -> Unit,
+    onPrevious: () -> Unit,
     onToggleFavorite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val song = snapshot.currentSong ?: return
     val tokens = LocalLuminaTheme.current
+    var gestureOffsetX by remember { mutableFloatStateOf(0f) }
+    var gestureOffsetY by remember { mutableFloatStateOf(0f) }
     val progress = if (snapshot.durationMs > 0L) {
         (snapshot.positionMs.toFloat() / snapshot.durationMs.toFloat()).coerceIn(0f, 1f)
     } else 0f
@@ -746,28 +751,68 @@ fun MiniPlayerBar(
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                ArtworkImage(
-                    artworkUri = song.artworkUri,
-                    contentDescription = song.title,
-                    modifier = Modifier.size(48.dp),
-                    cornerRadius = 14.dp
-                )
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = song.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        color = tokens.textPrimary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                Row(
+                    modifier = Modifier
+                        .weight(1f)
+                        .pointerInput(song.id) {
+                            var dragX = 0f
+                            var dragY = 0f
+                            val threshold = 56.dp.toPx()
+                            detectDragGestures(
+                                onDragStart = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f },
+                                onDragEnd = {
+                                    when {
+                                        abs(dragY) >= threshold && abs(dragY) > abs(dragX) * 1.2f -> {
+                                            if (dragY < 0f) onOpenNowPlaying()
+                                        }
+                                        abs(dragX) >= threshold && abs(dragX) > abs(dragY) * 1.2f -> {
+                                            if (dragX < 0f) onNext() else onPrevious()
+                                        }
+                                    }
+                                    gestureOffsetX = 0f
+                                    gestureOffsetY = 0f
+                                },
+                                onDragCancel = { dragX = 0f; dragY = 0f; gestureOffsetX = 0f; gestureOffsetY = 0f }
+                            ) { change, amount ->
+                                dragX += amount.x
+                                dragY += amount.y
+                                gestureOffsetX = dragX
+                                gestureOffsetY = dragY
+                                change.consume()
+                            }
+                        }
+                        .graphicsLayer {
+                            translationX = gestureOffsetX * 0.12f
+                            translationY = gestureOffsetY * 0.10f
+                            val progress = (abs(gestureOffsetX) / size.width.coerceAtLeast(1f)).coerceIn(0f, 1f)
+                            scaleX = 1f - progress * 0.025f
+                            scaleY = 1f - (gestureOffsetY.coerceAtLeast(0f) / size.height.coerceAtLeast(1f)).coerceIn(0f, 1f) * 0.035f
+                        },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    ArtworkImage(
+                        artworkUri = song.artworkUri,
+                        contentDescription = song.title,
+                        modifier = Modifier.size(48.dp),
+                        cornerRadius = 14.dp
                     )
-                    Text(
-                        text = song.artist,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = tokens.textSecondary,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = song.title,
+                            style = MaterialTheme.typography.titleMedium,
+                            color = tokens.textPrimary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                        Text(
+                            text = song.artist,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = tokens.textSecondary,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
                 }
                 IconButton(
                     onClick = onToggleFavorite,
