@@ -98,6 +98,7 @@ fun SettingsScreen(
     onOpenThemeStudio: () -> Unit,
     onOpenVisualizer: () -> Unit,
     onOpenFiles: () -> Unit,
+    onOpenFrontUiEditor: () -> Unit,
     onUpdateThemeConfig: (ThemeConfig) -> Unit,
     onUpdateNavigationConfig: (NavigationConfig) -> Unit,
     onResetNavigationConfig: () -> Unit,
@@ -577,6 +578,26 @@ fun SettingsScreen(
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Text("Rescan Local Music Now")
+                }
+            }
+        }
+
+        item(key = "settings_front_ui_editor") {
+            SettingsGroupCard(icon = Icons.Rounded.ColorLens, title = "Front UI Editor") {
+                Text(
+                    "Arrange your Home Screen look, adjust spacing and glass opacity, choose a preset, and add draggable emoji stickers.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = tokens.textSecondary
+                )
+                Button(
+                    onClick = onOpenFrontUiEditor,
+                    modifier = Modifier.fillMaxWidth(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = tokens.accent,
+                        contentColor = tokens.onAccent
+                    )
+                ) {
+                    Text("Customize Front UI")
                 }
             }
         }
