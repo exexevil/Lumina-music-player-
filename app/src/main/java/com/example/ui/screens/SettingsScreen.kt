@@ -1,6 +1,10 @@
 package com.example.ui.screens
 
 import android.net.Uri
+import android.content.Intent
+import android.os.Build
+import android.os.PowerManager
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -62,6 +66,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -95,6 +102,7 @@ fun SettingsScreen(
     miniPlayerSettings: MiniPlayerSettings,
     permissions: StoragePermissionState,
     songCount: Int,
+    isPlaybackActive: Boolean,
     onOpenThemeStudio: () -> Unit,
     onOpenVisualizer: () -> Unit,
     onOpenFiles: () -> Unit,
@@ -523,6 +531,11 @@ fun SettingsScreen(
             }
         }
 
+        // Battery optimization and background playback controls.
+        item(key = "settings_battery_optimization") {
+            BatteryOptimizationSettingsCard(isPlaybackActive = isPlaybackActive)
+        }
+
         // Visualizer Settings
         item(key = "settings_visualizer") {
             SettingsGroupCard(icon = Icons.Rounded.Speed, title = "Visualizer & Animations") {
@@ -724,5 +737,111 @@ private fun PermissionRow(
         if (!granted) {
             OutlinedButton(onClick = onAction) { Text("Allow") }
         }
+    }
+}
+
+@Composable
+private fun BatteryOptimizationSettingsCard(isPlaybackActive: Boolean) {
+    val context = LocalContext.current
+    val tokens = LocalLuminaTheme.current
+    val supportsDozeControls = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+
+    fun readExemptionStatus(): Boolean {
+        if (!supportsDozeControls) return false
+        return runCatching {
+            context.getSystemService(PowerManager::class.java)
+                ?.isIgnoringBatteryOptimizations(context.packageName) == true
+        }.getOrDefault(false)
+    }
+
+    var isExempt by remember { mutableStateOf(readExemptionStatus()) }
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        isExempt = readExemptionStatus()
+    }
+
+    fun openBatteryOptimizationSettings() {
+        val intent = if (supportsDozeControls) {
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        } else {
+            Intent(
+                Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                Uri.parse("package:${context.packageName}")
+            )
+        }
+        try {
+            context.startActivity(intent)
+        } catch (_: android.content.ActivityNotFoundException) {
+            context.startActivity(
+                Intent(
+                    Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:${context.packageName}")
+                )
+            )
+        }
+    }
+
+    fun openAppSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.parse("package:${context.packageName}")
+        )
+        runCatching { context.startActivity(intent) }
+    }
+
+    SettingsGroupCard(
+        icon = Icons.Rounded.BatteryChargingFull,
+        title = "Background Playback & Battery"
+    ) {
+        Text(
+            "Battery Optimization: " + when {
+                !supportsDozeControls -> "Not available on this Android version"
+                isExempt -> "Disabled for Lumina"
+                else -> "Enabled for Lumina"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = tokens.textPrimary
+        )
+        Text(
+            "Unrestricted Battery Usage: " + when {
+                !supportsDozeControls -> "System setting unavailable"
+                isExempt -> "Allowed (battery optimization exemption)"
+                else -> "Not allowed"
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = if (isExempt) tokens.accent else tokens.textSecondary
+        )
+        Text(
+            "Background Playback: " + if (isPlaybackActive) "Active" else "Inactive",
+            style = MaterialTheme.typography.bodyMedium,
+            color = tokens.textPrimary
+        )
+        Text(
+            "Allowing battery optimization exemption can reduce Doze-related interruptions during long listening sessions. Android requires you to approve this in system settings. It does not guarantee that every manufacturer's background restrictions are disabled.",
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary
+        )
+        Button(
+            onClick = ::openBatteryOptimizationSettings,
+            enabled = supportsDozeControls,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = tokens.accent,
+                contentColor = tokens.onAccent
+            ),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Allow Unrestricted Battery Usage")
+        }
+        OutlinedButton(
+            onClick = ::openAppSettings,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text("Open App Battery Settings")
+        }
+        Text(
+            "On OPPO, realme, Xiaomi and Samsung devices, check the app's Battery or Background activity options too. Menu names vary by manufacturer and Android version.",
+            style = MaterialTheme.typography.bodySmall,
+            color = tokens.textSecondary
+        )
     }
 }
