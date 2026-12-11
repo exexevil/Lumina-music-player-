@@ -326,6 +326,27 @@ class ThemePreferencesRepository(private val context: Context) {
         }
     }
 
+    val miniPlayerSettingsFlow: Flow<MiniPlayerSettings> = context.luminaDataStore.data.map { prefs ->
+        val raw = prefs[Keys.MINI_PLAYER_SETTINGS]
+        if (raw.isNullOrBlank()) MiniPlayerSettings()
+        else runCatching { json.decodeFromString<MiniPlayerSettings>(raw) }.getOrDefault(MiniPlayerSettings())
+    }
+
+    suspend fun updateMiniPlayerSettings(settings: MiniPlayerSettings) {
+        val safe = settings.copy(
+            heightDp = settings.heightDp.coerceIn(64f, 112f),
+            cornerRadiusDp = settings.cornerRadiusDp.coerceIn(8f, 36f),
+            horizontalPaddingDp = settings.horizontalPaddingDp.coerceIn(4f, 24f),
+            artworkSizeDp = settings.artworkSizeDp.coerceIn(28f, 64f),
+            titleSizeSp = settings.titleSizeSp.coerceIn(11f, 20f),
+            artistSizeSp = settings.artistSizeSp.coerceIn(9f, 16f),
+            backgroundOpacity = settings.backgroundOpacity.coerceIn(0.2f, 1f)
+        )
+        context.luminaDataStore.edit { prefs ->
+            prefs[Keys.MINI_PLAYER_SETTINGS] = json.encodeToString(safe)
+        }
+    }
+
     val lastPlaybackStateFlow: Flow<Pair<Long, Long>> = context.luminaDataStore.data.map { prefs ->
         val songId = prefs[Keys.LAST_SONG_ID] ?: -1L
         val posMs = prefs[Keys.LAST_POSITION_MS] ?: 0L
